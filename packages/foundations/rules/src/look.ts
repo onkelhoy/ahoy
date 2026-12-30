@@ -115,7 +115,8 @@ export function targets(game: Game, order: Order, from?: Hex): Hex[] | null {
         case "patch": return leaking(captain) ? [] : null;
         case "reroll": return turn.phase === "light" || (!turn.moved && !turn.held) ? [] : null;
         case "flag": return null;
-        case "kraken": case "chum": return some(game.cells.filter(cell => free(game, cell)));
+        // somebody has to find it first
+        case "kraken": case "chum": return !game[order === "kraken" ? "kraken" : "megalodon"] ? null : some(game.cells.filter(cell => free(game, cell)));
         case "sounding": return some(around(game, captain).filter(({ tile, up }) => tile && !up));
         case "wheel": return some(from
             ? game.cells.filter(cell => free(game, cell) && !same(cell, from) && (!cell.tile || (cell.up && cell.tile === "open")))

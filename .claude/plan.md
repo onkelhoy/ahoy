@@ -5,6 +5,7 @@
 - Sail to the goal, load, come home with a whole hull. First one home wins, the round is played out.
 - A turn: roll both dice. **Light**: as in Fyr: line of 3, 1 behind + 2 in front, curve of 3 or triangle of 3 turned up from a lighthouse in any direction, dark turns the 6 round it down. **Steps**: 1-3, +1, +engine, -1 with two crew or fewer.
 - Tiles: open, wind (step back), fog (stop), shallows (roll: 1 back off, 2 stuck a round, 3 leak), bottle (order), chest (coins), wreck (coins or cannonballs), castaway (crew), kraken, megalodon, pirates.
+- Monsters and pirates have to be found on the map first. Only then can a card move a monster.
 - Orders (3 in hand, 1 a turn): full steam, kraken, chum, sounding line, lantern, patch, pilot's wheel, second throw, white flag.
 - Pirates roam. They board when beside you: pay, fight (cannonball), run, white flag. You can fire first within 2 hexes.
 - Megalodon hunts leaking ships. Nobody can enter the hexagon of either. Kraken stays, and takes crew from who lingers.

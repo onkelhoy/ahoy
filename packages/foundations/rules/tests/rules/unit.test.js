@@ -51,6 +51,18 @@ describe("the light", () => {
 });
 
 describe("a monster in the way", () => {
+    it("can only be steered once it's been found", () => {
+        const game = start(3);
+        game.captains[0].hand = ["kraken", "chum"];
+        Object.assign(game.turn, { captain: 0, phase: "sail", steps: 2, played: false });
+        const at = game.cells.find(({ ground, q, r }) => ground === "sea" && Math.abs(q) + Math.abs(r) < 6);
+        assert.equal(play(game, { type: "order", order: "kraken", at }), null);
+        game.kraken = { q: 9, r: -3 };
+        assert.ok(play(game, { type: "order", order: "kraken", at: { q: at.q, r: at.r } }));
+        assert.deepEqual(game.kraken, { q: at.q, r: at.r });
+        assert.equal(game.megalodon, null);
+    });
+
     it("can't be sailed onto, beside it you go on", () => {
         const game = start(3), me = game.captains[0], middle = { q: 0, r: 0 };
         for (const cell of game.cells) if (distance(cell, middle) < 5) Object.assign(cell, { ground: "deep", tile: null, place: -1 });

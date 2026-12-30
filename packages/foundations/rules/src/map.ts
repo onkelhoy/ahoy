@@ -6,8 +6,10 @@ import type { Cell, Find, Game, Ground, Size } from "./types";
 export const RADIUS: Record<Size, number> = { short: 10, medium: 13, long: 17 };
 const LIGHTS: Record<Size, number> = { short: 9, medium: 13, long: 16 };
 const YARDS: Record<Size, number> = { short: 5, medium: 7, long: 9 };
-/** Out of a hundred tiles. The monsters have one each, the pirates come by size. */
-const SHARE: [Find, number][] = [["wind", 14], ["fog", 14], ["shallows", 17], ["bottle", 6], ["chest", 4], ["wreck", 4], ["castaway", 3]];
+/** Out of a hundred tiles, a quarter is left open. Monsters and pirates come by size. */
+const SHARE: [Find, number][] = [["wind", 17], ["fog", 17], ["shallows", 18], ["bottle", 9], ["chest", 5], ["wreck", 6], ["castaway", 5]];
+/** Tiles of each monster, there's still only one of it. */
+const LAIRS: Record<Size, number> = { short: 2, medium: 3, long: 4 };
 const PIRATES: Record<Size, number> = { short: 2, medium: 3, long: 5 };
 
 export const PORTS = ["Kaldhamn", "Skerrow", "Varnmouth", "Holmgat", "Tarnwick", "Brennsund"];
@@ -61,14 +63,14 @@ export function makeMap(size: Size, random: Random): { radius: number; cells: Ce
         };
         put("light", LIGHTS[size], 4);
         put("yard", YARDS[size], 3);
-        put("rock", Math.round(cells.length * .025), 2);
+        put("rock", Math.round(cells.length * .035), 2);
 
         // clear water off the ports, and here and there
-        for (const cell of cells) if (cell.ground === "sea" && (ports.some(port => distance(port, cell) === 1) || random.chance(.07))) cell.ground = "deep";
+        for (const cell of cells) if (cell.ground === "sea" && (ports.some(port => distance(port, cell) === 1) || random.chance(.02))) cell.ground = "deep";
         const lights = cells.filter(({ ground }) => ground === "light").length, yards = cells.filter(({ ground }) => ground === "yard").length;
         if (lights < LIGHTS[size] || yards < YARDS[size] || !open(board, ports[0])) continue;
 
-        const sea = cells.filter(({ ground }) => ground === "sea"), tiles: Find[] = ["kraken", "megalodon", ...Array<Find>(PIRATES[size]).fill("pirates")];
+        const sea = cells.filter(({ ground }) => ground === "sea"), tiles: Find[] = [...Array<Find>(LAIRS[size]).fill("kraken"), ...Array<Find>(LAIRS[size]).fill("megalodon"), ...Array<Find>(PIRATES[size]).fill("pirates")];
         for (const [find, share] of SHARE) tiles.push(...Array<Find>(Math.round(sea.length * share / 100)).fill(find));
         while (tiles.length < sea.length) tiles.push("open");
         random.shuffle(tiles);

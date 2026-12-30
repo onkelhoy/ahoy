@@ -80,7 +80,8 @@ class Voyage {
     private roll() {
         const { game, captain, index } = this, { turn } = game;
         if (turn.phase !== "roll") return false;
-        turn.beam = BEAMS[this.random.int(0, BEAMS.length)];
+        // nothing to put out: again
+        do turn.beam = BEAMS[this.random.int(0, BEAMS.length)]; while (turn.beam === "dark" && !shines(game).length);
         this.throwSteps();
         if (captain.skip > 0)
         {
@@ -289,7 +290,7 @@ class Voyage {
             this.earn(index, 3);
         }
         this.homecoming(index);
-        if (ground === "yard" && this.random.chance(YARD_PIRATES)) this.meet(index, null);
+        if (ground === "yard" && game.met && this.random.chance(YARD_PIRATES)) this.meet(index, null);
     }
 
     private homecoming(index: number) {

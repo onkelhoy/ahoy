@@ -22,7 +22,7 @@ import "@ahoy/stat";
 import sheet from "./style.css" with { type: "css" };
 
 const BEAM: Record<Beam, string> = { line: "three tiles in a line", both: "one tile behind and two in front", curve: "three tiles curved round the island", triangle: "three tiles in a triangle", dark: "" };
-const AIM: Partial<Record<Order, string>> = { kraken: "Where does the kraken surface?", chum: "Where do you throw the chum?", sounding: "Which tile beside you?", wheel: "Which wind or fog?" };
+const AIM: Partial<Record<Order, string>> = { kraken: "Where does the kraken go?", chum: "Where does the megalodon go?", sounding: "Which tile beside you?", wheel: "Which wind or fog?" };
 const WEATHER = { calm: "Calm", mist: "Mist", rain: "Rain", storm: "Storm" };
 
 /**
