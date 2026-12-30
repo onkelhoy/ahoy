@@ -1,0 +1,70 @@
+{
+  "name": "@ahoy/models",
+  "description": "Everything you see on the board, made in code: steamships, pirates, islands, ports, lighthouses, monsters.",
+  "keywords": [
+    "papit",
+    "game",
+    "typescript",
+    "models"
+  ],
+  "version": "0.0.1",
+  "scripts": {
+    "build": "npx @papit/build -- --error --ancestors",
+    "watch": "tsc -w",
+    "start": "npx @papit/server --info --live",
+    "preversion": "papit-version",
+    "postversion": "papit-version",
+    "component": "npm create @papit -- --component"
+  },
+  "main": "./lib/bundle.js",
+  "types": "./lib/bundle.d.ts",
+  "type": "module",
+  "files": [
+    "asset/",
+    "lib/"
+  ],
+  "exports": {
+    ".": {
+      "import": "./lib/bundle.js",
+      "types": "./lib/bundle.d.ts"
+    }
+  },
+  "author": "henry",
+  "private": true,
+  "license": "MIT",
+  "homepage": "https://github.com/onkelhoy/ahoy/tree/main/packages/foundations/models",
+  "bugs": {
+    "url": "https://github.com/onkelhoy/ahoy/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onkelhoy/ahoy.git",
+    "directory": "packages/foundations/models"
+  },
+  "sideEffects": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@ahoy/rules": "*",
+    "@ahoy/stage": "*",
+    "@papit/game-mesh": "*",
+    "@papit/random": "*"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@ahoy/look": "*",
+    "@webgpu/types": "*"
+  },
+  "papit": {
+    "publish": false,
+    "type": "game",
+    "main": "models",
+    "components": {
+      "models": {
+        "className": "Models",
+        "htmlprefix": "ahoy"
+      }
+    }
+  }
+}

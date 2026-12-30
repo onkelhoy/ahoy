@@ -1,0 +1,27 @@
+# Plan
+
+## The game
+- Hexagonal board (radius 7, 10 or 13). Six ports on the corners, home and goal are opposite: same distance for all.
+- Sail to the goal, load, come home with a whole hull. First one home wins, the round is played out.
+- A turn: roll both dice. **Light**: ring, fan, beam, flood turn tiles up round a lighthouse, dark turns them down. **Steps**: 1-3, +1, +engine, -1 with two crew or fewer.
+- Tiles: open, wind (step back), fog (stop), shallows (roll: 1 back off, 2 stuck a round, 3 leak), bottle (order), chest (coins), wreck (coins or cannonballs), castaway (crew), kraken, megalodon, pirates.
+- Orders (3 in hand, 1 a turn): full steam, kraken, chum, sounding line, lantern, patch, pilot's wheel, second throw, white flag.
+- Pirates roam. They board when beside you: pay, fight (cannonball), run, white flag. You can fire first within 2 hexes.
+- Megalodon hunts leaking ships. Kraken stays, and takes crew from who lingers.
+- Harbour (ports and yards): repair with rounds (free) or coins (dear), crew, cannonballs, engine, plating, searchlight. Pirates can be waiting in a yard.
+- Storms: a man can go overboard. Turn back or sail on.
+- Hull 0: towed to the nearest harbour, half the coins gone, a round lost. Nobody is out.
+
+## Tasks
+1. [x] scaffold
+2. [ ] rules + bots + tests
+3. [ ] stage
+4. [ ] models
+5. [ ] sound and music
+6. [ ] net
+7. [ ] atoms
+8. [ ] molecules
+9. [ ] pages
+10. [ ] game: director, camera, wildlife, weather
+11. [ ] play it: solo and two browsers
+12. [ ] pages build, workflow, README

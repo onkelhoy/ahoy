@@ -1,0 +1,60 @@
+{
+  "name": "@ahoy/look",
+  "description": "Colours, type and spacing: cold grey sea, 1910s shipping line.",
+  "keywords": [
+    "papit",
+    "typescript",
+    "look"
+  ],
+  "version": "0.0.1",
+  "scripts": {
+    "watch": "tsc -w",
+    "start": "npx @papit/server --info --live",
+    "preversion": "papit-version",
+    "postversion": "papit-version",
+    "component": "npm create @papit -- --component"
+  },
+  "type": "module",
+  "files": [
+    "asset/",
+    "lib/"
+  ],
+  "style": "./lib/theme.css",
+  "exports": {
+    ".": "./lib/theme.css",
+    "./theme.css": "./lib/theme.css"
+  },
+  "author": "henry",
+  "private": true,
+  "license": "MIT",
+  "homepage": "https://github.com/onkelhoy/ahoy/tree/main/packages/foundations/look",
+  "bugs": {
+    "url": "https://github.com/onkelhoy/ahoy/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onkelhoy/ahoy.git",
+    "directory": "packages/foundations/look"
+  },
+  "sideEffects": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@papit/theme": "*"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "papit": {
+    "publish": false,
+    "type": "theme",
+    "main": "look",
+    "components": {
+      "look": {
+        "className": "Look",
+        "htmlprefix": "ahoy"
+      }
+    }
+  }
+}

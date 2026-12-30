@@ -1,0 +1,161 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { cellAt, distance, fromWorld, isWater, moves, newGame, placeOf, play, same, shines, think, toWorld, current } from "@ahoy/rules";
+
+const seats = count => Array.from({ length: count }, (_, i) => ({ id: `c${i}`, name: `Captain ${i}`, bot: true }));
+const start = (seed = 1, count = 2, size = "short") => newGame(size, seats(count), seed);
+
+/** A captain about to sail onto a tile of that kind, with nothing else around. */
+function beside(tile, seed = 3) {
+    const game = start(seed);
+    for (const cell of game.cells) if (cell.tile) { cell.tile = "open"; cell.up = true; }
+    const cell = game.cells.find(c => c.ground === "sea" && distance(c, { q: 0, r: 0 }) < 3 && game.cells.some(o => o.ground === "sea" && distance(o, c) === 1));
+    const from = game.cells.find(o => o.ground === "sea" && distance(o, cell) === 1);
+    cell.tile = tile; cell.up = false;
+    const captain = current(game);
+    captain.q = from.q; captain.r = from.r; captain.hand = [];
+    game.weather = "calm";
+    Object.assign(game.turn, { phase: "sail", steps: 3, die: 2, beam: "ring" });
+    return { game, captain, cell, from };
+}
+
+describe("hexagons", () => {
+    it("finds its way back from the ground", () => {
+        for (let q = -5; q < 6; q++) for (let r = -5; r < 6; r++) {
+            const [x, z] = toWorld({ q, r });
+            assert.ok(same(fromWorld(x + .4, z - .4), { q, r }));
+        }
+    });
+});
+
+describe("the map", () => {
+    it("gives everyone the same distance, and the same map for the same seed", () => {
+        for (const size of ["short", "medium", "long"]) {
+            const game = start(7, 6, size), far = game.captains.map(c => distance(placeOf(game, "port", c.home), placeOf(game, "port", c.goal)));
+            assert.equal(new Set(far).size, 1);
+            assert.deepEqual(game, start(7, 6, size));
+        }
+    });
+    it("has a tile on every sea hexagon and none elsewhere", () => {
+        for (const cell of start(4).cells) assert.equal(cell.tile !== null, cell.ground === "sea");
+    });
+});
+
+describe("a turn", () => {
+    it("rolls, lights, sails and ends", () => {
+        const game = start(5);
+        assert.equal(play(game, { type: "end" }), null);
+        const [rolled] = play(game, { type: "roll" });
+        assert.equal(rolled.type, "rolled");
+        assert.equal(game.turn.steps, rolled.die + 1);
+        if (game.turn.phase === "light") {
+            const [{ at, direction, cells }] = shines(game), up = game.turn.beam !== "dark";
+            play(game, { type: "light", at, direction });
+            assert.ok(cells.every(i => game.cells[i].up === up));
+        }
+        assert.equal(game.turn.phase, "sail");
+        const [to] = moves(game);
+        assert.ok(isWater(cellAt(game, to)));
+        assert.equal(play(game, { type: "sail", to: { q: 99, r: 0 } }), null);
+        assert.ok(play(game, { type: "sail", to }));
+        assert.ok(play(game, { type: "end" }));
+        assert.equal(game.turn.captain, 1);
+    });
+});
+
+describe("tiles", () => {
+    it("wind gives the step back, once", () => {
+        const { game, cell, from } = beside("wind");
+        play(game, { type: "sail", to: cell });
+        assert.equal(game.turn.steps, 3);
+        play(game, { type: "sail", to: from });
+        play(game, { type: "sail", to: cell });
+        assert.equal(game.turn.steps, 1);
+    });
+    it("fog stops you, a lantern gives the steps back", () => {
+        const { game, cell, captain } = beside("fog");
+        captain.hand = ["lantern"];
+        play(game, { type: "sail", to: cell });
+        assert.equal(moves(game).length, 0);
+        assert.ok(play(game, { type: "order", order: "lantern" }));
+        assert.equal(game.turn.steps, 2);
+    });
+    it("shallows: back off, stuck or a leak", () => {
+        const seen = new Set();
+        for (let seed = 1; seed < 40; seed++) {
+            const { game, cell, from, captain } = beside("shallows", seed);
+            const { roll } = play(game, { type: "sail", to: cell }).find(({ type }) => type === "aground");
+            seen.add(roll);
+            assert.equal(same(captain, from), roll === 1);
+            assert.equal(captain.skip, roll === 2 ? 1 : 0);
+            assert.equal(captain.hull, roll === 3 ? 2 : 3);
+            assert.equal(moves(game).length, 0);
+        }
+        assert.deepEqual([...seen].sort(), [1, 2, 3]);
+    });
+    it("a monster throws you back, leaking, and stays", () => {
+        const { game, cell, from, captain } = beside("kraken");
+        play(game, { type: "sail", to: cell });
+        assert.ok(same(captain, from) && same(game.kraken, cell));
+        assert.equal(captain.hull, 2);
+    });
+    it("pirates wait for an answer", () => {
+        const { game, cell, captain } = beside("pirates");
+        play(game, { type: "sail", to: cell });
+        assert.equal(game.asks[0].kind, "pirates");
+        assert.equal(play(game, { type: "end" }), null);
+        assert.ok(play(game, { type: "choose", option: "pay" }));
+        assert.equal(captain.coins, 1);
+        assert.equal(game.asks.length, 0);
+    });
+    it("hull 0 is towed in, not out", () => {
+        const { game, cell, captain } = beside("megalodon");
+        captain.hull = 1;
+        play(game, { type: "sail", to: cell });
+        assert.equal(captain.hull, 1);
+        assert.ok(["port", "yard"].includes(cellAt(game, captain).ground));
+    });
+});
+
+describe("coming home", () => {
+    const arrive = hull => {
+        const game = start(6), captain = current(game), port = placeOf(game, "port", captain.home);
+        const cell = game.cells.find(c => c.ground === "deep" && distance(c, port) === 1);
+        Object.assign(captain, { q: cell.q, r: cell.r, loaded: true, hull, hand: [], coins: 0 });
+        Object.assign(game.turn, { phase: "sail", steps: 2 });
+        const out = play(game, { type: "sail", to: port });
+        return { game, captain, out };
+    };
+    it("whole wins once the round is played out", () => {
+        const { game, captain } = arrive(3);
+        assert.equal(captain.done, 1);
+        assert.equal(game.winners, null);
+        play(game, { type: "roll" });
+        while (!game.winners) assert.ok(play(game, think(game)));
+        assert.deepEqual(game.winners, [captain.id]);
+    });
+    it("leaking has to be mended first", () => {
+        const { captain, out } = arrive(1);
+        assert.equal(captain.done, null);
+        assert.ok(out.some(({ type }) => type === "leaking"));
+    });
+});
+
+describe("bots", () => {
+    it("always make an allowed move and get home", () => {
+        const rounds = { short: [], medium: [], long: [] };
+        for (const size of Object.keys(rounds)) for (let seed = 1; seed <= 25; seed++) {
+            const game = start(seed, 1 + seed % 6, size);
+            let actions = 0;
+            while (!game.winners) {
+                const action = think(game);
+                assert.ok(play(game, action), `seed ${seed}: ${JSON.stringify(action)}`);
+                assert.ok(++actions < 20000, `seed ${seed} ${size} never ends`);
+                for (const c of game.captains) assert.ok(c.hull > 0 && c.hull <= c.hullMax && c.coins >= 0 && c.crew >= 0 && c.hand.length <= 5);
+            }
+            rounds[size].push(game.round);
+        }
+        for (const [size, all] of Object.entries(rounds)) console.log(size, "rounds", Math.min(...all), "to", Math.max(...all), "middle", all.sort((a, b) => a - b)[12]);
+    });
+});

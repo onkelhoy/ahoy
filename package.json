@@ -1,7 +1,7 @@
 {
     "name": "@ahoy/root",
     "version": "0.0.0",
-    "description": "a boardgame style multiplayer game running with the papit ecosystembased on the game fyr, but a bit enhanced ",
+    "description": "A hex board game on a cold northern sea, with friends or alone. Built on papit.",
     "private": true,
     "scripts": {
         "analyse": "npm run analyse --workspaces --if-present",
@@ -13,7 +13,8 @@
         "showcase": "node bin/showcase.mjs",
         "start": "npx @papit/server --serve --info",
         "version:reset": "npx @papit/version --reset",
-        "version:sync": "npx @papit/version --sync"
+        "version:sync": "npx @papit/version --sync",
+        "pages": "npm run pages --workspace=@ahoy/game"
     },
     "keywords": [
         "typescript",
@@ -27,7 +28,7 @@
     "license": "MIT",
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/henry/ahoy.git"
+        "url": "git+https://github.com/onkelhoy/ahoy.git"
     },
     "workspaces": [
         "packages/**/*",
@@ -48,7 +49,9 @@
         "@papit/create": "*",
         "@papit/version": "*",
         "@papit/analyse": "*",
-        "@papit/react": "*"
+        "@papit/react": "*",
+        "@papit/signal-server": "*",
+        "@papit/theme": "*"
     },
     "dependencies": {
         "@papit/showcase": "*",

@@ -1,0 +1,69 @@
+{
+  "name": "@ahoy/stage",
+  "description": "WebGPU look of Ahoy: hex sea, mist, cold light, lighthouse beams, particles and the miniature lens.",
+  "keywords": [
+    "papit",
+    "game",
+    "typescript",
+    "stage"
+  ],
+  "version": "0.0.1",
+  "scripts": {
+    "build": "npx @papit/build -- --error --ancestors",
+    "watch": "tsc -w",
+    "start": "npx @papit/server --info --live",
+    "preversion": "papit-version",
+    "postversion": "papit-version",
+    "component": "npm create @papit -- --component"
+  },
+  "main": "./lib/bundle.js",
+  "types": "./lib/bundle.d.ts",
+  "type": "module",
+  "files": [
+    "asset/",
+    "lib/"
+  ],
+  "exports": {
+    ".": {
+      "import": "./lib/bundle.js",
+      "types": "./lib/bundle.d.ts"
+    }
+  },
+  "author": "henry",
+  "private": true,
+  "license": "MIT",
+  "homepage": "https://github.com/onkelhoy/ahoy/tree/main/packages/foundations/stage",
+  "bugs": {
+    "url": "https://github.com/onkelhoy/ahoy/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onkelhoy/ahoy.git",
+    "directory": "packages/foundations/stage"
+  },
+  "sideEffects": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@papit/game-engine": "*",
+    "@papit/game-mesh": "*",
+    "@papit/matrix": "*"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@ahoy/look": "*",
+    "@webgpu/types": "*"
+  },
+  "papit": {
+    "publish": false,
+    "type": "game",
+    "main": "stage",
+    "components": {
+      "stage": {
+        "className": "Stage",
+        "htmlprefix": "ahoy"
+      }
+    }
+  }
+}

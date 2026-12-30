@@ -1,0 +1,69 @@
+{
+  "name": "@ahoy/stat",
+  "description": "An icon with a number, that nudges when it changes.",
+  "keywords": [
+    "papit",
+    "web-component",
+    "typescript",
+    "stat"
+  ],
+  "version": "0.0.1",
+  "scripts": {
+    "build": "npx @papit/build --error",
+    "analyse": "npx @papit/analyse",
+    "watch": "tsc -w",
+    "start": "npx @papit/server --info --live",
+    "preversion": "papit-version",
+    "postversion": "papit-version",
+    "component": "npm create @papit -- --component"
+  },
+  "main": "./lib/bundle.js",
+  "types": "./lib/bundle.d.ts",
+  "type": "module",
+  "files": [
+    "asset/",
+    "lib/"
+  ],
+  "exports": {
+    ".": {
+      "import": "./lib/bundle.js",
+      "types": "./lib/bundle.d.ts"
+    }
+  },
+  "author": "henry",
+  "private": true,
+  "license": "MIT",
+  "homepage": "https://github.com/onkelhoy/ahoy/tree/main/packages/atoms/stat",
+  "bugs": {
+    "url": "https://github.com/onkelhoy/ahoy/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onkelhoy/ahoy.git",
+    "directory": "packages/atoms/stat"
+  },
+  "sideEffects": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@ahoy/icon": "*",
+    "@papit/web-component": "*"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@ahoy/look": "*"
+  },
+  "papit": {
+    "publish": false,
+    "type": "web-component",
+    "main": "stat",
+    "htmlprefix": "ahoy",
+    "components": {
+      "stat": {
+        "className": "Stat",
+        "htmlprefix": "ahoy"
+      }
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "name": "@ahoy/rules",
+  "description": "The rules of Ahoy: map, turns, dice, tiles, cards, monsters, pirates and bots. Pure and deterministic.",
+  "keywords": [
+    "papit",
+    "node",
+    "typescript",
+    "rules"
+  ],
+  "version": "0.0.1",
+  "scripts": {
+    "build": "npx @papit/build --error",
+    "watch": "tsc -w",
+    "start": "npm run build -- --dev && node ./lib/bundle.js",
+    "test": "node --test tests/**/*.test.js",
+    "preversion": "papit-version",
+    "postversion": "papit-version",
+    "component": "npm create @papit -- --component"
+  },
+  "main": "./lib/bundle.js",
+  "types": "./lib/bundle.d.ts",
+  "type": "module",
+  "files": [
+    "asset/",
+    "lib/"
+  ],
+  "exports": {
+    ".": {
+      "import": "./lib/bundle.js",
+      "types": "./lib/bundle.d.ts"
+    }
+  },
+  "author": "henry",
+  "private": true,
+  "license": "MIT",
+  "homepage": "https://github.com/onkelhoy/ahoy/tree/main/packages/foundations/rules",
+  "bugs": {
+    "url": "https://github.com/onkelhoy/ahoy/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onkelhoy/ahoy.git",
+    "directory": "packages/foundations/rules"
+  },
+  "sideEffects": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@papit/random": "*"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "22.10.2"
+  },
+  "papit": {
+    "publish": false,
+    "type": "node",
+    "main": "rules",
+    "components": {
+      "rules": {
+        "className": "Rules"
+      }
+    }
+  }
+}
