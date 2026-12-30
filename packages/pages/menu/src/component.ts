@@ -17,7 +17,7 @@ export type Screen = "title" | "solo" | "lobby" | "settings" | "how";
 export type LobbyView = { code: string; link: string; host: boolean; me: string; size: Size; bots: number; seats: { id: string; name: string; colour: number }[] };
 
 export const LINES = [["Red Funnel", "#b04a38"], ["Blue Funnel", "#3f749e"], ["Yellow Funnel", "#d0a03c"], ["Green Funnel", "#4d8a68"], ["Violet Funnel", "#8d6a9c"], ["White Funnel", "#c9ccc4"]] as const;
-const SIZES: Record<Size, [label: string, about: string]> = { short: ["Short", "About 10 rounds, 20 minutes."], medium: ["Medium", "About 13 rounds, 35 minutes."], long: ["Long", "About 18 rounds, a whole evening with friends."] };
+const SIZES: Record<Size, [label: string, about: string]> = { short: ["Short", "About 14 rounds."], medium: ["Medium", "About 18 rounds."], long: ["Long", "About 24 rounds, a whole evening with friends."] };
 const HOW: [icon: IconName, title: string, text: string][] = [
     ["anchor", "There and back", "Fetch cargo from the port on your compass, then bring it home. First ship home with a whole hull wins."],
     ["ring", "Light", "Every turn you roll two dice. One lights a lighthouse: pick which, and its beam turns tiles over. Sail what you can see, or let the light hide what's waiting for the others."],

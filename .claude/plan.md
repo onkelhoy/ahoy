@@ -1,7 +1,7 @@
 # Plan
 
 ## The game
-- Hexagonal board (radius 7, 10 or 13). Six ports on the corners, home and goal are opposite: same distance for all.
+- Hexagonal board (radius 10, 13 or 17). Six ports on the corners, home and goal are opposite: same distance for all.
 - Sail to the goal, load, come home with a whole hull. First one home wins, the round is played out.
 - A turn: roll both dice. **Light**: ring, fan, beam, flood turn tiles up round a lighthouse, dark turns them down. **Steps**: 1-3, +1, +engine, -1 with two crew or fewer.
 - Tiles: open, wind (step back), fog (stop), shallows (roll: 1 back off, 2 stuck a round, 3 leak), bottle (order), chest (coins), wreck (coins or cannonballs), castaway (crew), kraken, megalodon, pirates.

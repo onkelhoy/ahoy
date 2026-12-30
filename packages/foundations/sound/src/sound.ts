@@ -7,7 +7,7 @@ import { RATE } from "./wave";
 export type At = { x: number; y: number; z: number };
 /** What you hear all the time, how loud each is now. */
 export type Ambience = "sea" | "wind" | "gale" | "rain" | "engine" | "crowd" | "work";
-const LEVEL: Record<Ambience, number> = { sea: .34, wind: .2, gale: .5, rain: .3, engine: .16, crowd: .55, work: .22 };
+const LEVEL: Record<Ambience, number> = { sea: .07, wind: .07, gale: .28, rain: .16, engine: .16, crowd: .55, work: .22 };
 const AMBIENCE = Object.keys(LEVEL) as Ambience[];
 
 /**

@@ -3,15 +3,15 @@ import { Random } from "@papit/random";
 import { DIRECTIONS, distance, step, type Hex } from "./hex";
 import type { Cell, Find, Game, Ground, Size } from "./types";
 
-export const RADIUS: Record<Size, number> = { short: 7, medium: 10, long: 13 };
-const LIGHTS: Record<Size, number> = { short: 6, medium: 10, long: 15 };
-const YARDS: Record<Size, number> = { short: 3, medium: 5, long: 7 };
+export const RADIUS: Record<Size, number> = { short: 10, medium: 13, long: 17 };
+const LIGHTS: Record<Size, number> = { short: 9, medium: 13, long: 16 };
+const YARDS: Record<Size, number> = { short: 5, medium: 7, long: 9 };
 /** Out of a hundred tiles. The monsters have one each, the pirates come by size. */
 const SHARE: [Find, number][] = [["wind", 14], ["fog", 14], ["shallows", 17], ["bottle", 6], ["chest", 4], ["wreck", 4], ["castaway", 3]];
-const PIRATES: Record<Size, number> = { short: 2, medium: 3, long: 5 };
+const PIRATES: Record<Size, number> = { short: 3, medium: 5, long: 8 };
 
 export const PORTS = ["Kaldhamn", "Skerrow", "Varnmouth", "Holmgat", "Tarnwick", "Brennsund"];
-export const YARD_NAMES = ["Rustholm", "Tar Island", "Anvil Skerry", "Keelby", "Oakum", "Pitch Rock", "Slipway Sound"];
+export const YARD_NAMES = ["Rustholm", "Tar Island", "Anvil Skerry", "Keelby", "Oakum", "Pitch Rock", "Slipway Sound", "Caulker Bay", "Hawser Holm"];
 
 const indexes = new Map<number, Map<number, number>>();
 const key = (q: number, r: number) => (q + 64) * 128 + r + 64;
