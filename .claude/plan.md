@@ -14,14 +14,14 @@
 
 ## Tasks
 1. [x] scaffold
-2. [ ] rules + bots + tests
-3. [ ] stage
-4. [ ] models
-5. [ ] sound and music
-6. [ ] net
-7. [ ] atoms
-8. [ ] molecules
-9. [ ] pages
-10. [ ] game: director, camera, wildlife, weather
+2. [x] rules + bots + tests
+3. [x] stage
+4. [x] models
+5. [x] sound and music
+6. [x] net
+7. [x] atoms
+8. [x] molecules
+9. [x] pages
+10. [x] game: director, camera, wildlife, weather
 11. [ ] play it: solo and two browsers
 12. [ ] pages build, workflow, README
