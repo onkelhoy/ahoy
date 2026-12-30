@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { cellAt, distance, fromWorld, isWater, moves, newGame, pack, unpack, placeOf, play, same, shines, think, toWorld, current } from "@ahoy/rules";
+import { cellAt, distance, fromWorld, isWater, moves, newGame, reach, pack, unpack, placeOf, play, same, shines, think, toWorld, current } from "@ahoy/rules";
 
 const seats = count => Array.from({ length: count }, (_, i) => ({ id: `c${i}`, name: `Captain ${i}`, bot: true }));
 const start = (seed = 1, count = 2, size = "short") => newGame(size, seats(count), seed);
@@ -16,7 +16,7 @@ function beside(tile, seed = 3) {
     const captain = current(game);
     captain.q = from.q; captain.r = from.r; captain.hand = [];
     game.weather = "calm";
-    Object.assign(game.turn, { phase: "sail", steps: 3, die: 2, beam: "ring" });
+    Object.assign(game.turn, { phase: "sail", steps: 3, die: 2, beam: "line" });
     return { game, captain, cell, from };
 }
 
@@ -42,17 +42,24 @@ describe("the map", () => {
     });
 });
 
+describe("the light", () => {
+    it("is three tiles in any direction, dark is all six round it", () => {
+        const at = { q: 0, r: 0 }, far = beam => reach(beam, at, 2).map(hex => distance(at, hex)).sort().join("");
+        assert.deepEqual(["line", "both", "curve", "triangle", "dark"].map(far), ["123", "112", "111", "112", "111111"]);
+        assert.equal(new Set(reach("both", at, 0).map(({ r }) => r)).size, 1);
+    });
+});
+
 describe("a monster in the way", () => {
-    it("stops whoever comes beside it, and can't be sailed onto", () => {
+    it("can't be sailed onto, beside it you go on", () => {
         const game = start(3), me = game.captains[0], middle = { q: 0, r: 0 };
         for (const cell of game.cells) if (distance(cell, middle) < 5) Object.assign(cell, { ground: "deep", tile: null, place: -1 });
         Object.assign(me, { q: 3, r: 0 });
         game.kraken = { q: 0, r: 0 };
         Object.assign(game.turn, { captain: 0, phase: "sail", steps: 4 });
         assert.ok(play(game, { type: "sail", to: { q: 2, r: 0 } }) && !game.turn.held);
-        const out = play(game, { type: "sail", to: { q: 1, r: 0 } });
-        assert.ok(out.some(({ type }) => type === "blocked") && game.turn.held && !moves(game).length);
-        game.turn.held = false; game.turn.steps = 2;
+        assert.ok(play(game, { type: "sail", to: { q: 1, r: 0 } }));
+        assert.ok(moves(game).length && !moves(game).some(({ q, r }) => !q && !r));
         assert.equal(play(game, { type: "sail", to: middle }), null);
     });
 });

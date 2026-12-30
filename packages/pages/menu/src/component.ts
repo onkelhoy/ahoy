@@ -20,10 +20,10 @@ export const LINES = [["Red Funnel", "#b04a38"], ["Blue Funnel", "#3f749e"], ["Y
 const SIZES: Record<Size, [label: string, about: string]> = { short: ["Short", "About 14 rounds."], medium: ["Medium", "About 18 rounds."], long: ["Long", "About 24 rounds, a whole evening with friends."] };
 const HOW: [icon: IconName, title: string, text: string][] = [
     ["anchor", "There and back", "Fetch cargo from the port on your compass, then bring it home. First ship home with a whole hull wins."],
-    ["ring", "Light", "Every turn you roll two dice. One is light or dark. Light: pick a lighthouse, and tiles round it turn up. Dark: put one out, and they turn face down again."],
+    ["line", "Light", "Every turn you roll two dice. One is light or dark. Light: pick a lighthouse, and three tiles turn up, in the shape on the die and any direction you like. Dark: put one out, and all six round it turn face down."],
     ["steps", "Steps", "The other die is how far you may sail. Sailing onto a dark tile is allowed. You'll find out what it was."],
     ["aground", "Shallows", "Roll a die. 1: you slide back. 2: stuck, you lose your next turn. 3: you're over, with a hole in the hull. Wind gives a step, fog ends your turn."],
-    ["kraken", "What lives there", "Nobody sails past one: beside it, your turn stops. When everyone has had a turn, the sea moves. Whoever is beside the kraken or the megalodon then gets hurt, so stay off the red tiles. The megalodon follows ships with a hole in the hull."],
+    ["kraken", "What lives there", "Nobody can sail onto one, so they're good for blocking someone's way. When everyone has had a turn, the sea moves. Whoever is beside the kraken or the megalodon then gets hurt, so stay off the red tiles. The megalodon follows ships with a hole in the hull."],
     ["pirates", "Pirates", "Pay them, outrun them or fire a cannonball. Lose, and they take your coins and your crew."],
     ["coins", "Harbours", "Every stop mends one hole. Coins mend more, hire crew, and buy a better engine, plating and a searchlight."],
     ["wheel", "Orders", "One order a turn, whenever it helps you. Or hurts them."],

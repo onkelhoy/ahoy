@@ -51,6 +51,9 @@ export class App {
     private hover: Hex | null = null;
     private songSince = -100;
     private lightning = 8;
+    private horn = 20;
+    /** 0 far above the board, 1 right over the water: small sounds are only heard up close */
+    private closeness = 0;
     private ending = 0;
 
     constructor(canvas: HTMLCanvasElement) {
@@ -236,7 +239,8 @@ export class App {
     private open(game: Game) {
         const { world, director, view, hud, menu, results, demo } = this;
         world.build(game);
-        world.wildlife!.heard = (name, at, volume = 1) => this.sound.play(name, { at, volume: menu.hidden || demo ? volume : volume * .4 });
+        world.wildlife!.heard = (name, at, volume = 1) => this.sound.play(name, { at, volume: volume * this.closeness });
+        this.sound.effects = demo ? 0 : 1;
         this.labels.build(game);
         this.labels.element.hidden = demo;
         Object.assign(this.stage.now, this.stage.mood);
@@ -372,10 +376,19 @@ export class App {
             hud.bearing = Math.atan2(x - ship.x, -(z - ship.z)) + focus.yaw;
         }
         // what you hear depends on how close you are
-        const near = Math.max(0, 1 - (focus.far - 8) / 26), { now } = stage;
+        const near = this.closeness = Math.min(1, Math.max(0, 1 - (focus.far - 6) / 20)) ** 1.5, { now } = stage;
+        // engines are deep and carry far, the one you look at is the loudest
+        const chug = this.demo ? 0 : Math.max(0, ...world.ships.map(ship => (.3 + ship.moving * .7) * Math.max(0, 1 - Math.hypot(ship.x - focus.x, ship.z - focus.z) / 9) * (.35 + near * .65)));
+        this.horn -= dt;
+        if (this.horn < 0 && !this.demo && world.ships.length)
+        {
+            this.horn = 22 + Math.random() * 28;
+            const i = Math.floor(Math.random() * world.ships.length), ship = world.ships[i];
+            sound.play(`horn-${game?.captains[i]?.colour ?? 0}`, { at: { x: ship.x, y: .4, z: ship.z }, volume: .55, rate: .84 });
+        }
         let port = 99, yard = 99;
         for (const cell of world.game?.cells ?? []) { if (cell.ground !== "port" && cell.ground !== "yard") continue; const [x, z] = toWorld(cell), far = Math.hypot(x - focus.x, z - focus.z); if (cell.ground === "port") port = Math.min(port, far); else yard = Math.min(yard, far); }
-        sound.surround({ sea: .8 + near * .2, wind: .5 + now.mist * .5, gale: now.storm, rain: now.rain, engine: Math.max(0, ...world.ships.map(({ moving }) => moving)) * (.4 + near * .6), crowd: Math.max(0, 1 - port / 5) * near, work: Math.max(0, 1 - yard / 5) * near });
+        sound.surround({ sea: .15 + near * .85, wind: (.4 + now.mist * .4) * (.4 + near * .6), gale: now.storm, rain: now.rain, engine: chug, crowd: Math.max(0, 1 - port / 5) * near, work: Math.max(0, 1 - yard / 5) * near });
         const s = Math.sin(focus.yaw), c = Math.cos(focus.yaw);
         sound.listen({ x: focus.x + s * focus.far * .3, y: focus.far * .25, z: focus.z + c * focus.far * .3 }, { x: -s, y: 0, z: -c });
         this.lightning -= dt * now.storm;

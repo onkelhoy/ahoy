@@ -133,16 +133,19 @@ export class World {
             stage.tiles.push(tile);
             tile.water = isWater(cell) && !isHarbour(cell) ? "open" : "coast";
             const add = (thing: Thing) => { stage.things.push(thing.at(x, 0, z)); return thing; };
-            const chimney = (thing: Thing, points: readonly (readonly number[])[]) => { const s = Math.sin(thing.yaw), c = Math.cos(thing.yaw); for (const [px, py, pz] of points) this.chimneys.push([x + px * c + pz * s, py, z - px * s + pz * c]); };
+            const chimney = (thing: Thing, points: readonly (readonly number[])[]) => { const s = Math.sin(thing.yaw), c = Math.cos(thing.yaw); for (const [px, py, pz] of points) this.chimneys.push([thing.x + (px * c + pz * s) * thing.sx, py * thing.sy, thing.z + (pz * c - px * s) * thing.sx]); };
             if (cell.ground === "port" || cell.ground === "yard")
             {
                 // the quay looks at the most water
                 const open = DIRECTIONS.map((_, k) => step(cell, k)).filter(hex => { const other = cellAt(game, hex); return other && isWater(other) && !isHarbour(other); });
                 const side = cell.ground === "port" ? open.sort((a, b) => distance(a, { q: 0, r: 0 }) - distance(b, { q: 0, r: 0 }) || Math.abs(a.q + a.r) - Math.abs(b.q + b.r))[0] : open.sort((a, b) => Math.hypot(...toWorld(a)) - Math.hypot(...toWorld(b)))[0] ?? step(cell, 5), [sx, sz] = toWorld(side), yaw = Math.atan2(sx - x, sz - z);
                 const { model, smoke } = cell.ground === "port" ? library.port(seed, cell.place) : library.yard(seed), thing = add(new Thing(model));
-                thing.yaw = yaw;
+                // set back, so a ship at the quay is on this tile and not on the next one
+                const port = cell.ground === "port", back = port ? .55 : .2, quay = port ? .55 : .62;
+                thing.at(x - Math.sin(yaw) * back, 0, z - Math.cos(yaw) * back).yaw = yaw;
+                if (!port) thing.scale = .8;
                 chimney(thing, [smoke]);
-                this.berths.set(i, { x: x + Math.sin(yaw) * 1.0, z: z + Math.cos(yaw) * 1.0, yaw: yaw + Math.PI / 2 });
+                this.berths.set(i, { x: x + Math.sin(yaw) * quay, z: z + Math.cos(yaw) * quay, yaw: yaw + Math.PI / 2 });
             }
             else if (cell.ground === "light")
             {

@@ -9,7 +9,7 @@ export type Cell = Hex & { ground: Ground; /** which port, yard or lighthouse */
 
 export type Monster = "kraken" | "megalodon";
 export type Order = "steam" | "kraken" | "chum" | "sounding" | "lantern" | "patch" | "wheel" | "reroll" | "flag";
-export type Beam = "ring" | "fan" | "beam" | "dark";
+export type Beam = "line" | "both" | "curve" | "triangle" | "dark";
 export type Weather = "calm" | "mist" | "rain" | "storm";
 export type Goods = "repair" | "crew" | "balls" | "engine" | "plating" | "searchlight";
 
@@ -121,8 +121,6 @@ export type Happening =
     | { type: "found"; captain: number; what: Find; amount: number; at: Hex }
     | { type: "aground"; captain: number; roll: number }
     | { type: "stuck"; captain: number }
-    /** beside a monster: no further this turn */
-    | { type: "blocked"; captain: number; monster: Monster }
     | { type: "hull"; captain: number; change: number; hull: number }
     | { type: "crew"; captain: number; change: number; how: "hired" | "found" | "storm" | "pirates" | "kraken" | "megalodon" | "rescued" }
     | { type: "coins"; captain: number; change: number }

@@ -63,7 +63,7 @@ class Voyage {
         {
             case "roll": return this.roll();
             case "light": return this.light(action.at, action.direction);
-            case "sail": { const { index } = this; return this.sail(action.to) && this.block(index); }
+            case "sail": return this.sail(action.to);
             case "fire": return this.fire(action.pirate);
             case "order": return this.order(action.order, action.at, action.from, action.which);
             case "choose": return this.choose(action.option);
@@ -259,19 +259,6 @@ class Voyage {
                 break;
             }
         }
-        return true;
-    }
-
-    /** Nobody slips past a monster: beside one, a ship goes no further this turn. */
-    private block(index: number) {
-        const { game } = this, { turn } = game, captain = game.captains[index];
-        if (turn.captain !== index || turn.phase !== "sail" || !atSea(game, captain)) return true;
-        const monster = around(game, captain).map(hex => monsterAt(game, hex)).find(Boolean);
-        if (!monster) return true;
-        turn.lost = 0;
-        if (turn.held) return true;
-        this.hold();
-        this.tell({ type: "blocked", captain: index, monster });
         return true;
     }
 

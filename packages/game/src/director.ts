@@ -112,13 +112,14 @@ export class Director {
             case "rolled": {
                 this.hear("die", null, .6);
                 await told.roll(event.die, event.beam);
+                if (event.captain === this.me && event.steps) { const more = event.steps - event.die; told.say(`${event.die} on the die${more > 0 ? `, +${more} from your engine` : ""}: ${event.steps} ${event.steps === 1 ? "step" : "steps"}`); }
                 return clock.wait(event.captain === this.me ? .1 : .4);
             }
             case "lit": {
-                const tower = game.cells.find(({ ground, place }) => ground === "light" && place === event.at)!, round = event.beam === "ring" || event.beam === "dark";
+                const tower = game.cells.find(({ ground, place }) => ground === "light" && place === event.at)!, round = event.beam === "dark";
                 this.look(tower);
                 this.hear("lamp", tower, .8);
-                if (event.up) { const [x, z] = toWorld(tower), aim = event.cells.map(i => toWorld(game.cells[i])).reduce(([a, b], [c, d]) => [a + c - x, b + d - z], [0, 0]); await world.shine(event.at, round ? null : event.beam === "beam" ? angleOf(tower, step(tower, event.direction)) : Math.atan2(aim[0], aim[1])); }
+                if (event.up) { const [x, z] = toWorld(tower), aim = event.cells.map(i => toWorld(game.cells[i])).reduce(([a, b], [c, d]) => [a + c - x, b + d - z], [0, 0]); await world.shine(event.at, round ? null : event.beam === "line" || event.beam === "both" ? angleOf(tower, step(tower, event.direction)) : Math.atan2(aim[0], aim[1])); }
                 else told.say("A light goes out", "bad");
                 await world.flip(before, event.cells, event.up, tower, () => this.hearOnce("flip", tower, 60, .5));
                 return clock.wait(.3);
@@ -141,7 +142,6 @@ export class Director {
                 return clock.wait(.9);
             }
             case "stuck": told.say(this.does(game, event.captain, "sit this one out", "sits this one out"), "bad"); return clock.wait(.6);
-            case "blocked": told.say(`${event.monster === "kraken" ? "The kraken" : "The megalodon"} blocks the way, no further this turn`, "bad"); this.hear("creak", game.captains[event.captain], .6); return clock.wait(.7);
             case "hull": {
                 const at = game.captains[event.captain], ship = world.ships[event.captain];
                 if (event.change < 0) { this.hear("crash", at, .8); world.splash(ship.x, ship.z, 22); ship.hurt = Math.min(2, ship.hurt + 1); told.say(event.hull ? `${event.captain === this.me ? "Your" : `${at.name}'s`} hull is down to ${event.hull}` : "She's going down", "bad"); }

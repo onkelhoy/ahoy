@@ -6,10 +6,10 @@ import sheet from "./style.css" with { type: "css" };
 
 /** Turn that brings each side to the front. */
 const SIDES = [[0, 0], [0, -90], [0, 180], [0, 90], [-90, 0], [90, 0]];
-const STEPS = ["1", "2", "3", "1", "2", "3"], LIGHTS = ["ring", "ring", "fan", "beam", "dark", "dark"];
+const STEPS = ["1", "2", "3", "1", "2", "3"], LIGHTS = ["line", "both", "curve", "triangle", "dark", "dark"];
 
 /**
- * A die that tumbles to a side with `roll("2")` or `roll("beam")`.
+ * A die that tumbles to a side with `roll("2")` or `roll("line")`.
  * @element ahoy-die
  */
 export class Die extends CustomElement {

@@ -5,7 +5,7 @@ import type { Action, Beam, Captain, Game, Goods, Option, Order } from "./types"
 /** Everything you can ask about a game without changing it. */
 
 export const MOST_CREW = 5, MOST_BALLS = 5, MOST_ORDERS = 5, FULL_HAND = 3, MOST_ENGINE = 2, FIRE_RANGE = 2;
-export const BEAMS: readonly Beam[] = ["ring", "ring", "fan", "beam", "dark", "dark"];
+export const BEAMS: readonly Beam[] = ["line", "both", "curve", "triangle", "dark", "dark"];
 
 export const current = (game: Game) => game.captains[game.turn.captain];
 /** Who the game waits for. */
@@ -52,19 +52,14 @@ export function moves(game: Game): Hex[] {
 
 /** Tiles a beam covers, on the board or not. */
 export function reach(beam: Beam, at: Hex, direction: number): Hex[] {
-    const disc = (radius: number) => {
-        const out: Hex[] = [];
-        for (let q = -radius; q <= radius; q++) for (let r = Math.max(-radius, -q - radius); r <= Math.min(radius, -q + radius); r++) if (q || r) out.push({ q: at.q + q, r: at.r + r });
-        return out;
-    };
+    const next = (turn: number, times = 1) => step(at, direction + turn, times);
     switch (beam)
     {
-        case "ring": case "dark": return disc(1);
-        case "beam": return [1, 2, 3, 4, 5].map(times => step(at, direction, times));
-        case "fan": {
-            const [a, b] = [direction, direction + 1];
-            return [step(at, a), step(at, b), step(at, a, 2), step(step(at, a), b), step(at, b, 2)];
-        }
+        case "line": return [next(0), next(0, 2), next(0, 3)];
+        case "both": return [next(3), next(0), next(0, 2)];
+        case "curve": return [next(-1), next(0), next(1)];
+        case "triangle": return [next(0), next(1), step(next(0), direction + 1)];
+        case "dark": return DIRECTIONS.map((_, turn) => next(turn));
     }
 }
 
@@ -82,7 +77,7 @@ export type Shine = { at: number; direction: number; cells: number[] };
 /** Every way to use the light that was rolled. */
 export function shines(game: Game, beam = game.turn.beam): Shine[] {
     if (!beam) return [];
-    const aimed = beam === "beam" || beam === "fan", out: Shine[] = [];
+    const aimed = beam !== "dark", out: Shine[] = [];
     for (const { ground, place } of game.cells)
     {
         if (ground !== "light" || place === (beam === "dark" ? game.keeper : game.dark)) continue;
