@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { cellAt, distance, fromWorld, isWater, moves, newGame, placeOf, play, same, shines, think, toWorld, current } from "@ahoy/rules";
+import { cellAt, distance, fromWorld, isWater, moves, newGame, pack, unpack, placeOf, play, same, shines, think, toWorld, current } from "@ahoy/rules";
 
 const seats = count => Array.from({ length: count }, (_, i) => ({ id: `c${i}`, name: `Captain ${i}`, bot: true }));
 const start = (seed = 1, count = 2, size = "short") => newGame(size, seats(count), seed);
@@ -39,6 +39,18 @@ describe("the map", () => {
     });
     it("has a tile on every sea hexagon and none elsewhere", () => {
         for (const cell of start(4).cells) assert.equal(cell.tile !== null, cell.ground === "sea");
+    });
+});
+
+describe("packing", () => {
+    it("comes out the same, and small enough to send", () => {
+        const game = start(9, 6, "long");
+        for (let i = 0; i < 60; i++) play(game, think(game));
+        const text = JSON.stringify(pack(game));
+        assert.deepEqual(unpack(JSON.parse(text)), game);
+        assert.ok(text.length < 8000, `${text.length}`);
+        assert.equal(unpack({ size: "long", cells: "xx" }), null);
+        assert.equal(unpack(null), null);
     });
 });
 

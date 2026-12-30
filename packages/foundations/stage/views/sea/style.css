@@ -1,0 +1,4 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1a2226; color: #e6e8e4; font: 16px system-ui; }
+canvas { width: 100%; height: 100%; display: block; }
+form { position: fixed; top: 16px; left: 16px; display: grid; gap: 8px; padding: 14px; background: #12191dcc; border-radius: 6px; }
+label { display: grid; grid-template-columns: 4rem 1fr; }

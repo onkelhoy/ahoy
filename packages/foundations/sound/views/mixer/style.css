@@ -1,0 +1,5 @@
+@import "@ahoy/look";
+body { max-width: 60rem; margin: 0 auto; padding: 2rem; }
+div { display: flex; flex-wrap: wrap; gap: .5rem; }
+button { min-height: 44px; padding: 0 1rem; }
+label { display: grid; }

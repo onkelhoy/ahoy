@@ -17,7 +17,7 @@ const indexes = new Map<number, Map<number, number>>();
 const key = (q: number, r: number) => (q + 64) * 128 + r + 64;
 
 /** Every hexagon of a board that wide, row by row. */
-function hexes(radius: number): Hex[] {
+export function hexes(radius: number): Hex[] {
     const out: Hex[] = [];
     for (let r = -radius; r <= radius; r++)
         for (let q = Math.max(-radius, -r - radius); q <= Math.min(radius, -r + radius); q++) out.push({ q, r });
