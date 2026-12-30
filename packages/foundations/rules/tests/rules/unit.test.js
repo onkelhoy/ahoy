@@ -94,7 +94,7 @@ describe("a turn", () => {
         assert.equal(play(game, { type: "end" }), null);
         const [rolled] = play(game, { type: "roll" });
         assert.equal(rolled.type, "rolled");
-        assert.equal(game.turn.steps, rolled.die + 1);
+        assert.equal(game.turn.steps, rolled.die);
         if (game.turn.phase === "light") {
             const [{ at, direction, cells }] = shines(game), up = game.turn.beam !== "dark";
             play(game, { type: "light", at, direction });
@@ -111,13 +111,28 @@ describe("a turn", () => {
 });
 
 describe("tiles", () => {
-    it("wind gives the step back, once", () => {
+    it("wind gives a step, and it has to be taken", () => {
         const { game, cell, from } = beside("wind");
-        play(game, { type: "sail", to: cell });
-        assert.equal(game.turn.steps, 3);
-        play(game, { type: "sail", to: from });
+        game.turn.steps = 1;
         play(game, { type: "sail", to: cell });
         assert.equal(game.turn.steps, 1);
+        assert.equal(play(game, { type: "end" }), null);
+        assert.ok(play(game, { type: "sail", to: from }));
+        assert.ok(play(game, { type: "end" }));
+    });
+    it("a bottle and a chest are yours when you stop there", () => {
+        for (const [tile, orders] of [["bottle", 1], ["chest", 2]]) {
+            const { game, cell, captain, from } = beside(tile);
+            captain.hand = ["steam", "steam", "patch"];
+            play(game, { type: "sail", to: cell });
+            assert.equal(captain.hand.length, 3);
+            play(game, { type: "sail", to: from });
+            assert.equal(cell.tile, tile);
+            play(game, { type: "sail", to: cell });
+            play(game, { type: "end" });
+            assert.equal(captain.hand.length, 3 + orders);
+            assert.equal(cell.tile, null);
+        }
     });
     it("fog stops you, a lantern gives the steps back", () => {
         const { game, cell, captain } = beside("fog");
@@ -131,7 +146,9 @@ describe("tiles", () => {
         const seen = new Set();
         for (let seed = 1; seed < 40; seed++) {
             const { game, cell, from, captain } = beside("shallows", seed);
-            const { roll } = play(game, { type: "sail", to: cell }).find(({ type }) => type === "aground");
+            assert.ok(!play(game, { type: "sail", to: cell }).some(({ type }) => type === "aground"));
+            assert.equal(play(game, { type: "end" }), null);
+            const { roll } = play(game, { type: "choose", option: "roll" }).find(({ type }) => type === "aground");
             seen.add(roll);
             assert.equal(same(captain, from), roll === 1);
             assert.equal(captain.skip, roll === 2 ? 1 : 0);
@@ -139,6 +156,16 @@ describe("tiles", () => {
             assert.equal(moves(game).length, 0);
         }
         assert.deepEqual([...seen].sort(), [1, 2, 3]);
+    });
+    it("aground can be thrown again with the order, once", () => {
+        const { game, cell, captain } = beside("shallows");
+        captain.hand = ["reroll"];
+        play(game, { type: "sail", to: cell });
+        play(game, { type: "choose", option: "roll" });
+        assert.equal(game.asks[0].kind, "aground");
+        assert.ok(play(game, { type: "choose", option: "reroll" }));
+        assert.equal(game.asks.length, 0);
+        assert.equal(captain.hand.length, 0);
     });
     it("a monster throws you back, leaking, and stays", () => {
         const { game, cell, from, captain } = beside("kraken");
@@ -161,6 +188,59 @@ describe("tiles", () => {
         play(game, { type: "sail", to: cell });
         assert.equal(captain.hull, 1);
         assert.ok(["port", "yard"].includes(cellAt(game, captain).ground));
+    });
+});
+
+describe("official rules", () => {
+    it("deals five, you keep three", () => {
+        const game = newGame("short", [{ id: "a", name: "A" }, { id: "b", name: "B", bot: true }], 4), [me, bot] = game.captains;
+        assert.deepEqual([me.hand.length, bot.hand.length], [5, 3]);
+        assert.equal(play(game, { type: "roll" }), null);
+        for (let i = 0; i < 2; i++) assert.ok(play(game, { type: "drop", order: me.hand[0] }));
+        assert.equal(me.hand.length, 3);
+        assert.ok(play(game, { type: "roll" }));
+    });
+    it("lets you play one order before the dice, and the step still counts", () => {
+        const game = start(5), me = current(game);
+        me.hand = ["steam", "steam", "patch"];
+        assert.ok(play(game, { type: "order", order: "steam" }));
+        assert.equal(play(game, { type: "order", order: "steam" }), null);
+        const [rolled] = play(game, { type: "roll" });
+        assert.equal(game.turn.steps, rolled.die + 1);
+    });
+    it("lets you play an order while you're stuck, but no extra step", () => {
+        const game = start(5), me = current(game);
+        Object.assign(me, { skip: 1, hull: 2, hand: ["steam", "patch"] });
+        play(game, { type: "roll" });
+        assert.equal(play(game, { type: "order", order: "steam" }), null);
+        assert.ok(play(game, { type: "order", order: "patch" }));
+        assert.equal(me.hull, 3);
+        assert.equal(moves(game).length, 0);
+    });
+    it("mends one hole a round in a yard, and keeps you there until it's done", () => {
+        const { game, captain } = beside("open"), yard = game.cells.find(({ ground }) => ground === "yard");
+        Object.assign(captain, { q: yard.q, r: yard.r, hull: 1 });
+        assert.equal(moves(game).length, 0);
+        play(game, { type: "end" });
+        assert.equal(captain.hull, 2);
+    });
+    it("doesn't mend in a port", () => {
+        const { game, captain } = beside("open"), port = placeOf(game, "port", captain.goal), next = game.cells.find(c => isWater(c) && distance(c, port) === 1);
+        Object.assign(captain, { q: next.q, r: next.r, hull: 1 });
+        play(game, { type: "sail", to: port });
+        assert.equal(captain.hull, 1);
+        assert.equal(captain.loaded, true);
+    });
+    it("leaves a monster where it is until someone moves it", () => {
+        const game = start(8, 3);
+        game.kraken = null; game.megalodon = null;
+        for (const cell of game.cells) if (cell.tile === "kraken" || cell.tile === "megalodon") cell.tile = "open";
+        const at = game.cells.find(({ ground, q, r }) => ground === "sea" && !q && Math.abs(r) < 4);
+        game.megalodon = { q: at.q, r: at.r };
+        for (const c of game.captains) c.hand = c.hand.filter(order => order !== "chum");
+        game.deck = game.deck.filter(order => order !== "chum");
+        while (game.round < 6 && !game.winners) play(game, think(game));
+        assert.deepEqual(game.megalodon, { q: at.q, r: at.r });
     });
 });
 
@@ -198,7 +278,7 @@ describe("bots", () => {
                 const action = think(game);
                 assert.ok(play(game, action), `seed ${seed}: ${JSON.stringify(action)}`);
                 assert.ok(++actions < 20000, `seed ${seed} ${size} never ends`);
-                for (const c of game.captains) assert.ok(c.hull > 0 && c.hull <= c.hullMax && c.coins >= 0 && c.crew >= 0 && c.hand.length <= 5);
+                for (const c of game.captains) assert.ok(c.hull > 0 && c.hull <= c.hullMax && c.coins >= 0 && c.crew >= 0 && c.hand.length <= 7);
             }
             rounds[size].push(game.round);
         }

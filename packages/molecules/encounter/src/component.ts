@@ -14,12 +14,14 @@ const GROUND = ["", "She slides off, back where you came from.", "Stuck fast. Yo
 function tell(ask: Ask): Text {
     switch (ask.kind)
     {
-        case "aground": return { icon: "aground", title: "Aground", what: GROUND[ask.roll] };
+        case "aground": return { icon: "aground", title: "Aground", what: ask.roll ? GROUND[ask.roll] : "Roll the die. 1: you slide back. 2: stuck, you lose your next turn. 3: a hole in the hull." };
+        // that one is answered with the cards themselves
+        case "drop": return { icon: "wheel", title: "", what: "" };
         case "pirates": return { icon: "pirates", title: ask.ashore ? "Pirates on the quay" : "Pirates alongside", what: `They want ${ask.toll} ${ask.toll === 1 ? "coin" : "coins"}, or they come aboard.` };
         case "overboard": return { icon: "overboard", title: "Man overboard", what: "Heave to and pull them out, or leave them to the sharks." };
     }
 }
-const LABEL: Record<Option, string> = { accept: "So be it", reroll: "Second throw", pay: "Pay", fight: "Fire a cannonball", run: "Outrun them", flag: "White flag", rescue: "Turn back for them", leave: "Sail on" };
+const LABEL: Record<Option, string> = { roll: "Roll the die", accept: "So be it", reroll: "Second throw", pay: "Pay", fight: "Fire a cannonball", run: "Outrun them", flag: "White flag", rescue: "Turn back for them", leave: "Sail on" };
 const MORE: Partial<Record<Option, string>> = { fight: "hits on 2 and 3", run: "gets away on 2 and 3", rescue: "ends your turn", leave: "one crew less" };
 
 /**
@@ -35,7 +37,7 @@ export class Encounter extends CustomElement {
     show(game: Game, me: number) {
         this.game = game;
         this.me = me;
-        this.hidden = game.asks[0]?.captain !== me || !!game.winners;
+        this.hidden = game.asks[0]?.captain !== me || game.asks[0].kind === "drop" || !!game.winners;
         this.requestUpdate();
     }
 
@@ -44,7 +46,7 @@ export class Encounter extends CustomElement {
     update() {
         super.update();
         const [ask] = this.game?.asks ?? [];
-        if (ask?.kind === "aground") void this.shadowRoot?.querySelector<Die>("ahoy-die")?.roll(String(ask.roll));
+        if (ask?.kind === "aground" && ask.roll) void this.shadowRoot?.querySelector<Die>("ahoy-die")?.roll(String(ask.roll));
         return undefined;
     }
 

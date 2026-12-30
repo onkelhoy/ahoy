@@ -1,5 +1,5 @@
 import { bind, CustomElement, html } from "@papit/web-component";
-import { canMend, canTrade, cellAt, current, inHarbour, PORTS, price, YARD_NAMES, type Action, type Game, type Goods } from "@ahoy/rules";
+import { canMend, canTrade, cellAt, current, inHarbour, offer, PORTS, YARD_NAMES, type Action, type Game, type Goods } from "@ahoy/rules";
 import "@papit/button";
 import "@ahoy/icon";
 import "@ahoy/stat";
@@ -45,10 +45,10 @@ export class Shop extends CustomElement {
         const captain = current(game), cell = cellAt(game, captain)!;
         return html`<section>
             <header><h2>${(cell.ground === "port" ? PORTS : YARD_NAMES)[cell.place] ?? "Harbour"}</h2><ahoy-stat icon="coins" label="Coins" value="${String(captain.coins)}"></ahoy-stat></header>
-            <ul>${(Object.keys(GOODS) as Goods[]).map(goods => ({ goods, cost: price(captain, goods) })).filter(({ cost }) => cost !== null).map(({ goods, cost }) => html`
+            <ul>${(Object.keys(GOODS) as Goods[]).map(goods => ({ goods, cost: offer(game, goods) })).filter(({ cost }) => cost !== null).map(({ goods, cost }) => html`
                 <li key="${goods}"><button type="button" data-goods="${goods}" aria-disabled="${String(cost! > captain.coins)}" @click="${this.handleBuy}"><ahoy-icon name="${GOODS[goods].icon}"></ahoy-icon><span><strong>${GOODS[goods].name}</strong>${GOODS[goods].what}</span><b>${String(cost)}</b></button></li>`)}</ul>
-            ${canMend(game) ? html`<pap-button variant="outline" @click="${this.handleMend}">Stay a round and mend it yourself</pap-button>` : ""}
-            ${canTrade(game) ? html`<pap-button variant="outline" @click="${this.handleTrade}">Swap my orders for three new</pap-button>` : ""}
+            ${canMend(game) ? html`<pap-button variant="outline" @click="${this.handleMend}">Stay this turn and mend one hole</pap-button>` : ""}
+            ${canTrade(game) ? html`<pap-button variant="outline" @click="${this.handleTrade}">Draw three orders, put three back</pap-button>` : ""}
         </section>`;
     }
 }

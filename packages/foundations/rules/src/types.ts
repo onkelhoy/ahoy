@@ -52,8 +52,10 @@ export type Turn = {
     played: boolean;
     /** fog doesn't hold you */
     lantern: boolean;
-    /** winds that helped already */
-    winds: number[];
+    /** steps from orders, they stay when the die is thrown again */
+    extra: number;
+    /** on a wind: it has to carry you one step on */
+    blown: boolean;
     /** sailed already: too late to stay and mend, or to roll the steps again */
     moved: boolean;
     /** fog, ground or a quay: no more sailing this turn */
@@ -64,10 +66,13 @@ export type Turn = {
 
 /** Someone has to choose before the game goes on. */
 export type Ask =
+    /** `roll` 0: the die has to be thrown first */
     | { kind: "aground"; captain: number; roll: number; from: Hex }
+    /** too many orders in hand, put some back until `keep` are left */
+    | { kind: "drop"; captain: number; keep: number; why: "deal" | "full" | "trade" }
     | { kind: "pirates"; captain: number; pirate: number; toll: number; /** they were waiting in the yard */ ashore: boolean }
     | { kind: "overboard"; captain: number };
-export type Option = "accept" | "reroll" | "pay" | "fight" | "run" | "flag" | "rescue" | "leave";
+export type Option = "roll" | "accept" | "reroll" | "pay" | "fight" | "run" | "flag" | "rescue" | "leave";
 
 export type Game = {
     size: Size;
@@ -103,6 +108,8 @@ export type Action =
     /** `at` for a monster, a sounding or where the tile goes, `from` the tile that moves */
     | { type: "order"; order: Order; at?: Hex; from?: Hex; which?: "step" | "light" }
     | { type: "choose"; option: Option }
+    /** the answer to a `drop` */
+    | { type: "drop"; order: Order }
     | { type: "buy"; goods: Goods }
     /** stay in harbour a round, one hole mended */
     | { type: "mend" }

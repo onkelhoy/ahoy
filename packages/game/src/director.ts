@@ -9,7 +9,7 @@ import type { World } from "./world";
 const MOODS: Record<Weather, Mood> = { calm: { mist: .34, rain: 0, storm: 0, dusk: .15 }, mist: { mist: .8, rain: 0, storm: 0, dusk: .3 }, rain: { mist: .5, rain: .75, storm: .25, dusk: .4 }, storm: { mist: .5, rain: 1, storm: 1, dusk: .75 } };
 const WEATHER: Record<Weather, string> = { calm: "The sky clears", mist: "Mist rolls in", rain: "Rain", storm: "Storm. Hold on to something." };
 export type Tone = "" | "good" | "bad";
-export type Told = { say(text: string, tone?: Tone): void; roll(die: number, beam: Beam): Promise<void>; explain(icon: "kraken" | "chum" | "pirates" | "hull", title: string, text: string): Promise<void> };
+export type Told = { say(text: string, tone?: Tone): void; roll(die: number, beam?: Beam): Promise<void>; explain(icon: "kraken" | "chum" | "pirates" | "aground", title: string, text: string): Promise<void> };
 /** Told whoever it happens to. The rest is only told when it's about you. */
 const LOUD = new Set<Happening["type"]>(["lit", "loaded", "home", "weather", "sunk", "surfaced", "wrecked"]);
 
@@ -76,7 +76,7 @@ export class Director {
                 if (next.type === "hull" && next.change < 0) lines.push(`A hole in the hull, ${next.hull} left.`);
                 if (next.type === "crew" && next.change < 0) lines.push("One of your crew is gone.");
                 if (next.type === "coins" && next.change < 0) lines.push(`${-next.change} coins lost.`);
-                if (next.type === "wrecked") lines.push("She sank. You're towed to the nearest harbour and sit out a turn.");
+                if (next.type === "wrecked") lines.push("She sank. You're towed to the nearest shipyard and sit out a turn.");
             }
             return lines.join("\n") || "You got away with it, this time.";
         };
@@ -88,8 +88,8 @@ export class Director {
         if (!blow) return;
         if (blow.type === "boarded") return this.told.explain("pirates", "The pirates came aboard", `You didn't get away.\n${cost(from)}`);
         if (blow.type !== "attack") return;
-        const kraken = blow.monster === "kraken", tile = out.some(other => other.type === "found" && other.captain === me && other.what === blow.monster), leaked = before.captains[me].hull < before.captains[me].hullMax;
-        const reason = tile ? "You sailed onto a dark tile, and it was waiting under it. Light shows you what's there first." : kraken ? "You were beside it when the round ended." : leaked ? "It was beside you when the round ended. It follows ships with a hole in the hull, so mend yours." : "It was beside you when the round ended.";
+        const kraken = blow.monster === "kraken", tile = out.some(other => other.type === "found" && other.captain === me && other.what === blow.monster);
+        const reason = tile ? "You sailed onto a dark tile, and it was waiting under it. Light shows you what's there first." : kraken ? "You were beside it when the round ended." : "It was beside you when the round ended.";
         return this.told.explain(kraken ? "kraken" : "chum", kraken ? "The kraken got hold of you" : "The megalodon bit you", `${reason}\n${cost(from)}`);
     }
 
@@ -112,7 +112,7 @@ export class Director {
             case "rolled": {
                 this.hear("die", null, .6);
                 await told.roll(event.die, event.beam);
-                if (event.captain === this.me && event.steps) { const more = event.steps - event.die; told.say(`${event.die} on the die${more > 0 ? `, +${more} from your engine` : ""}: ${event.steps} ${event.steps === 1 ? "step" : "steps"}`); }
+                if (event.captain === this.me && event.steps) { const more = event.steps - event.die; told.say(`${event.die} on the die${more > 0 ? `, and ${more} extra` : ""}: ${event.steps} ${event.steps === 1 ? "step" : "steps"}`); }
                 return clock.wait(event.captain === this.me ? .1 : .4);
             }
             case "lit": {
@@ -131,13 +131,17 @@ export class Director {
             case "sailed": {
                 const { captain, how, to } = event;
                 this.look(to, captain === this.me);
-                if (how === "tow") told.say(`${this.name(game, captain)} ${captain === this.me ? "are" : "is"} towed in, with half the coins`, "bad");
+                if (how === "tow") told.say(`${this.name(game, captain)} ${captain === this.me ? "are" : "is"} towed in, to a shipyard, with half the coins`, "bad");
                 if (cellAt(before, event.from)?.ground === "port" || cellAt(before, event.from)?.ground === "yard") this.hear(`horn-${game.captains[captain].colour}`, event.from, .75);
                 return world.sail(game, captain, to, how);
             }
             case "found": return this.found(event, game);
             case "aground": {
+                const mine = event.captain === this.me;
+                if (mine) { this.hear("die", null, .6); await told.roll(event.roll); }
                 this.hear("groan", game.captains[event.captain], .8);
+                // with a second throw in hand the question comes back, with the die
+                if (mine && game.asks[0]?.kind !== "aground") return this.told.explain("aground", `You rolled ${event.roll}`, ["", "She slides off, back where you came from. No more steps this turn.", "Stuck fast. You can't sail next turn, but you still roll the light and may give an order.", "A hole in the hull. Next turn you sail on. Mend it at a shipyard or with a patch before you come home."][event.roll]);
                 told.say(event.roll === 1 ? "Aground, and she slides back" : event.roll === 2 ? "Aground, and stuck fast" : "Over the rocks, with a hole in her", event.roll === 1 ? "" : "bad");
                 return clock.wait(.9);
             }
@@ -215,7 +219,7 @@ export class Director {
                 told.say(event.captain === this.me ? `Cargo aboard. Home to ${PORTS[captain.home]}!` : `${captain.name} has cargo, and turns for home`, event.captain === this.me ? "good" : "bad");
                 return clock.wait(.8);
             }
-            case "leaking": if (event.captain === this.me) told.say("Home, but she leaks. Mend the hull to win.", "bad"); return clock.wait(.6);
+            case "leaking": if (event.captain === this.me) told.say("Home, but she leaks. Mend her at a shipyard or with a patch.", "bad"); return clock.wait(.6);
             case "home": {
                 const captain = game.captains[event.captain], ship = world.ships[event.captain];
                 this.look(captain, true);
@@ -238,9 +242,10 @@ export class Director {
         switch (what)
         {
             case "wind": this.hear("good", null, mine ? .35 : .1); told.say("A fair wind, one more step"); return clock.wait(.2);
+            case "shallows": told.say("Shallows!", "bad"); this.hear("groan", at, .6); return clock.wait(.4);
             case "fog": if (!game.turn.lantern) told.say("Fog. Not a yard further."); this.hear("fog-horn", at, .5); return clock.wait(.4);
-            case "bottle": told.say(mine ? "A bottle with an order in it" : "A bottle"); world.sparkle(x, z); this.hear("good", null, .4); return clock.wait(.5);
-            case "chest": told.say("A chest!", "good"); this.hear("coins", at); return clock.wait(.4);
+            case "bottle": told.say(mine ? "A bottle, with one more order in it" : "A bottle"); world.sparkle(x, z); this.hear("good", null, .4); return clock.wait(.5);
+            case "chest": told.say("A chest: two orders and coins!", "good"); this.hear("coins", at); return clock.wait(.4);
             case "wreck": told.say("A wreck, and something of use in it"); this.hear("creak", at, .7); return clock.wait(.5);
             case "castaway": told.say("Someone on a raft, waving", "good"); this.hear("shout", at, .5, 1.1); return clock.wait(.5);
             default: void amount; return;

@@ -1,11 +1,13 @@
 import { distance, same, type Hex } from "./hex";
-import { atSea, canEnter, canMend, current, free, inHarbour, inRange, leaking, monsterAt, options, price, shines, targets } from "./look";
+import { atSea, canEnd, canEnter, canMend, current, free, inHarbour, inRange, inYard, leaking, least, monsterAt, moves, offer, options, price, shines, targets } from "./look";
 import { around, cellAt, indexOf, isHarbour, isWater, placeOf } from "./map";
 import type { Action, Captain, Cell, Game, Option } from "./types";
 
 /** What a captain who can only see what's turned up would do. Never looks under a tile. */
 export function think(game: Game): Action {
-    if (game.asks.length) return { type: "choose", option: answer(game) };
+    const [ask] = game.asks;
+    if (ask?.kind === "drop") return { type: "drop", order: least(game.captains[ask.captain].hand) };
+    if (ask) return { type: "choose", option: answer(game) };
     const { turn } = game, captain = current(game);
     if (turn.phase === "roll") return { type: "roll" };
     const target = heading(game, captain), route = path(game, captain, target);
@@ -13,10 +15,9 @@ export function think(game: Game): Action {
 
     if (inHarbour(game))
     {
-        const spare = (goods: Parameters<typeof price>[1], keep: number) => { const cost = price(captain, goods); return cost !== null && captain.coins >= cost + keep; };
-        const last = cellAt(game, captain)!.place === captain.home && captain.loaded;
-        if (spare("repair", 0) && (last || captain.hull < 2)) return { type: "buy", goods: "repair" };
-        if (canMend(game) && (last || captain.hull < 2)) return { type: "mend" };
+        const spare = (goods: Parameters<typeof price>[1], keep: number) => { const cost = offer(game, goods); return cost !== null && captain.coins >= cost + keep; };
+        if (spare("repair", 0)) return { type: "buy", goods: "repair" };
+        if (canMend(game)) return { type: "mend" };
         if (captain.crew <= 2 && spare("crew", 0)) return { type: "buy", goods: "crew" };
         if (spare("engine", 1)) return { type: "buy", goods: "engine" };
         if (captain.balls < 1 && spare("balls", 3)) return { type: "buy", goods: "balls" };
@@ -36,17 +37,20 @@ export function think(game: Game): Action {
         if (at) return { type: "order", order, at };
     }
     if (next && turn.steps > 0 && !turn.held && canEnter(game, next)) return { type: "sail", to: { q: next.q, r: next.r } };
-    return { type: "end" };
+    if (canEnd(game)) return { type: "end" };
+    // the wind takes you somewhere
+    const [away] = moves(game).map(hex => ({ hex, far: distance(hex, target) + (cellAt(game, hex)!.tile === "wind" && cellAt(game, hex)!.up ? 9 : COST[(cellAt(game, hex)!.up && cellAt(game, hex)!.tile) || "open"] ?? 1) })).sort((a, b) => a.far - b.far);
+    return { type: "sail", to: { q: away.hex.q, r: away.hex.r } };
 }
 
 function heading(game: Game, captain: Captain): Hex {
     const place = placeOf(game, "port", captain.loaded ? captain.home : captain.goal);
-    if (captain.hull > 1 || isHarbour(cellAt(game, captain)!)) return place;
-    const [harbour] = game.cells.filter(isHarbour).sort((a, b) => distance(a, captain) - distance(b, captain));
-    return distance(harbour, captain) < distance(place, captain) ? harbour : place;
+    // home counts only with a whole hull, and only a yard mends it
+    if (inYard(game) || !(captain.loaded ? leaking(captain) : captain.hull < 2)) return place;
+    return game.cells.filter(({ ground }) => ground === "yard").sort((a, b) => distance(a, captain) - distance(b, captain))[0];
 }
 
-const COST: Partial<Record<NonNullable<Cell["tile"]>, number>> = { wind: .5, fog: 2.6, shallows: 9, kraken: 40, megalodon: 40, pirates: 12, bottle: .6, chest: .2, wreck: .5, castaway: .5 };
+const COST: Partial<Record<NonNullable<Cell["tile"]>, number>> = { wind: .5, fog: 2.6, shallows: 9, kraken: 40, megalodon: 40, pirates: 12, bottle: .9, chest: .8, wreck: .9, castaway: .9 };
 
 /** Cheapest way there, without the hexagon it starts on. */
 function path(game: Game, from: Hex, to: Hex): Hex[] {
@@ -61,8 +65,8 @@ function path(game: Game, from: Hex, to: Hex): Hex[] {
         {
             const i = indexOf(game, cell);
             if (!isWater(cell) || monsterAt(game, cell) || (isHarbour(cell) && i !== goal)) continue;
-            // a ship right ahead is in the way, one further on will have moved
-            if (at === start && !canEnter(game, cell)) continue;
+            // ships count wherever they are, or two winds side by side could send it back and forth for ever
+            if (!canEnter(game, cell)) continue;
             const danger = around(game, cell).some(hex => monsterAt(game, hex)) ? 2 : 0;
             const sum = cost.get(at)! + danger + (!cell.tile ? 1 : cell.up ? COST[cell.tile] ?? 1 : 1.9);
             if (sum >= (cost.get(i) ?? Infinity)) continue;
@@ -104,8 +108,8 @@ function trouble(game: Game, captain: Captain): Hex | null {
 
 function answer(game: Game): Option {
     const [ask] = game.asks, captain = game.captains[ask.captain], able = (option: Option) => options(game).some(choice => choice.option === option && choice.able);
-    if (ask.kind === "aground") return able("reroll") && ask.roll !== 1 ? "reroll" : "accept";
-    if (ask.kind === "overboard") return captain.crew <= 3 ? "rescue" : "leave";
+    if (ask.kind === "aground") return able("roll") ? "roll" : able("reroll") && ask.roll !== 1 ? "reroll" : "accept";
+    if (ask.kind !== "pirates") return captain.crew <= 3 ? "rescue" : "leave";
     if (able("flag")) return "flag";
     if (able("fight") && !(leaking(captain) && captain.hull === 1)) return "fight";
     return able("pay") && captain.coins > ask.toll ? "pay" : "run";

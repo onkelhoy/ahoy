@@ -224,7 +224,7 @@ export class World {
         if ((this.shown.get(i) ?? "open") === (find ?? "open")) return;
         const { stage } = this, old = this.finds.get(i), tile = stage.tiles[i];
         if (old) { stage.things.splice(stage.things.indexOf(old), 1); this.finds.delete(i); }
-        if (!find || find === "open") { this.shown.delete(i); if (this.game?.cells[i].tile) tile.water = "open"; return; }
+        if (!find || find === "open") { this.shown.delete(i); if (tile.water !== "coast") tile.water = "open"; return; }
         this.shown.set(i, find);
         tile.water = WATER[find] ?? "open";
         const make: Partial<Record<Find, () => Thing>> = {

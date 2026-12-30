@@ -17,16 +17,16 @@ export type Screen = "title" | "solo" | "lobby" | "settings" | "how";
 export type LobbyView = { code: string; link: string; host: boolean; me: string; size: Size; bots: number; seats: { id: string; name: string; colour: number }[] };
 
 export const LINES = [["Red Funnel", "#b04a38"], ["Blue Funnel", "#3f749e"], ["Yellow Funnel", "#d0a03c"], ["Green Funnel", "#4d8a68"], ["Violet Funnel", "#8d6a9c"], ["White Funnel", "#c9ccc4"]] as const;
-const SIZES: Record<Size, [label: string, about: string]> = { short: ["Short", "About 14 rounds."], medium: ["Medium", "About 18 rounds."], long: ["Long", "About 24 rounds, a whole evening with friends."] };
+const SIZES: Record<Size, [label: string, about: string]> = { short: ["Short", "About 18 rounds."], medium: ["Medium", "About 26 rounds."], long: ["Long", "About 32 rounds, a whole evening with friends."] };
 const HOW: [icon: IconName, title: string, text: string][] = [
     ["anchor", "There and back", "Fetch cargo from the port on your compass, then bring it home. First ship home with a whole hull wins."],
     ["line", "Light", "Every turn you roll two dice. One is light or dark. Light: pick a lighthouse, and three tiles turn up, in the shape on the die and any direction you like. Dark: put one out, and all six round it turn face down."],
-    ["steps", "Steps", "The other die is how far you may sail. Sailing onto a dark tile is allowed. You'll find out what it was."],
-    ["aground", "Shallows", "Roll a die. 1: you slide back. 2: stuck, you lose your next turn. 3: you're over, with a hole in the hull. Wind gives a step, fog ends your turn."],
-    ["kraken", "What lives there", "They hide under tiles until someone finds them. After that a card can steer them anywhere. Nobody can sail onto one, so they're good for blocking someone's way. When everyone has had a turn, the sea moves. Whoever is beside the kraken or the megalodon then gets hurt, so stay off the red tiles. The megalodon follows ships with a hole in the hull."],
+    ["steps", "Steps", "The other die is how far you may sail, 1 to 3. Sailing onto a dark tile is allowed. You'll find out what it was."],
+    ["aground", "Shallows", "You stop, and roll the die. 1: you slide back. 2: stuck, you lose your next turn. 3: a hole in the hull. Wind carries you one step on, fog ends your turn. Stop on a bottle or a chest to take it."],
+    ["kraken", "What lives there", "They hide under tiles until someone finds them. After that a card can steer them anywhere. Nobody can sail onto one, so they're good for blocking someone's way. Sail onto one and you're thrown back with a hole in the hull. It stays there until a card moves it. Lie beside one when the round ends and it may hurt you."],
     ["pirates", "Pirates", "Pay them, outrun them or fire a cannonball. Lose, and they take your coins and your crew."],
-    ["coins", "Harbours", "Every stop mends one hole. Coins mend more, hire crew, and buy a better engine, plating and a searchlight."],
-    ["wheel", "Orders", "One order a turn, whenever it helps you. Or hurts them."],
+    ["coins", "Harbours", "A shipyard mends one hole a turn, and you stay until she's whole. Ports don't mend. Coins mend faster, hire crew, and buy a better engine, plating and a searchlight."],
+    ["wheel", "Orders", "You're dealt five and keep three. One a turn, at any time in it, also before the dice. Then you draw back up to three."],
 ];
 
 /**

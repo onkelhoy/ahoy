@@ -1,7 +1,7 @@
 import { Random } from "@papit/random";
 
 import { distance, same, type Hex } from "./hex";
-import { BEAMS, atSea, canEnter, canMend, canTrade, current, free, FULL_HAND, inHarbour, inRange, leaking, monsterAt, MOST_BALLS, MOST_CREW, MOST_ORDERS, moves, options, price, shines, speed, targets, turns } from "./look";
+import { BEAMS, atSea, canEnd, canEnter, canMend, canTrade, current, free, FULL_HAND, inHarbour, inRange, leaking, least, monsterAt, MOST_BALLS, MOST_CREW, MOST_ORDERS, moves, offer, options, shines, speed, targets, turns } from "./look";
 import { around, cellAt, isHarbour, makeMap, placeOf } from "./map";
 import type { Action, Beam, Captain, Game, Happening, Monster, Option, Order, Pirate, Size, Weather } from "./types";
 
@@ -13,7 +13,7 @@ const TURNS: Record<Weather, [Weather, number][]> = {
     rain: [["calm", 2], ["rain", 4], ["storm", 4]],
     storm: [["storm", 5], ["rain", 5]],
 };
-const STORM_TAKES = .1, YARD_PIRATES = 1 / 6;
+const STORM_TAKES = .05, DEALT = 5, BITES = 1 / 3, YARD_PIRATES = 1 / 6;
 
 export type Seat = { id: string; name: string; bot?: boolean; /** 0..5 */ colour?: number };
 
@@ -25,21 +25,25 @@ export function newGame(size: Size, seats: Seat[], seed: number): Game {
         const { q, r } = placeOf(map, "port", colour);
         return {
             id, name, bot, colour, q, r, home: colour, goal: (colour + 3) % 6, loaded: false, hull: 3, hullMax: 3, crew: 4, coins: 3, balls: 1,
-            hand: deck.splice(0, FULL_HAND), engine: 0, searchlight: false, plated: false, skip: 0, done: null, traded: [],
+            hand: deck.splice(0, DEALT), engine: 0, searchlight: false, plated: false, skip: 0, done: null, traded: [],
         };
     });
+    // five are dealt, three are kept: the rest goes under the deck
+    for (const { bot, hand } of captains) while (bot && hand.length > FULL_HAND) deck.unshift(...hand.splice(hand.indexOf(least(hand)), 1));
+    const asks = captains.flatMap((captain, i): Game["asks"] => captain.bot ? [] : [{ kind: "drop", captain: i, keep: FULL_HAND, why: "deal" }]);
     return {
-        size, seed, random: random.state, ...map, captains, turn: fresh(0), round: 1, asks: [], weather: "mist",
+        size, seed, random: random.state, ...map, captains, turn: fresh(0), round: 1, asks, weather: "mist",
         kraken: null, megalodon: null, pirates: [], met: 0, keeper: null, dark: null, deck, discard: [], winners: null,
     };
 }
 
-const fresh = (captain: number): Game["turn"] => ({ captain, phase: "roll", die: 0, beam: null, steps: 0, played: false, lantern: false, winds: [], moved: false, held: false, lost: 0 });
+const fresh = (captain: number): Game["turn"] => ({ captain, phase: "roll", die: 0, beam: null, steps: 0, played: false, lantern: false, extra: 0, blown: false, moved: false, held: false, lost: 0 });
 
 /** Does it and tells what happened, or `null` when it isn't allowed: then nothing changed. */
 export function play(game: Game, action: Action): Happening[] | null {
     if (game.winners) return null;
-    if ((game.asks.length > 0) !== (action.type === "choose")) return null;
+    const [ask] = game.asks, answer = !ask ? null : ask.kind === "drop" ? "drop" : "choose";
+    if (answer ? action.type !== answer : action.type === "choose" || action.type === "drop") return null;
     const voyage = new Voyage(game);
     if (!voyage.act(action)) return null;
     game.random = voyage.random.state;
@@ -67,6 +71,7 @@ class Voyage {
             case "fire": return this.fire(action.pirate);
             case "order": return this.order(action.order, action.at, action.from, action.which);
             case "choose": return this.choose(action.option);
+            case "drop": return this.drop(action.order);
             case "buy": return this.buy(action.goods);
             case "mend": return this.mend();
             case "trade": return this.trade();
@@ -80,8 +85,7 @@ class Voyage {
     private roll() {
         const { game, captain, index } = this, { turn } = game;
         if (turn.phase !== "roll") return false;
-        // nothing to put out: again
-        do turn.beam = BEAMS[this.random.int(0, BEAMS.length)]; while (turn.beam === "dark" && !shines(game).length);
+        this.throwLight();
         this.throwSteps();
         if (captain.skip > 0)
         {
@@ -90,7 +94,7 @@ class Voyage {
             turn.held = true;
             this.tell({ type: "stuck", captain: index });
         }
-        this.tell({ type: "rolled", captain: index, die: turn.die, beam: turn.beam, steps: turn.steps });
+        this.tell({ type: "rolled", captain: index, die: turn.die, beam: turn.beam!, steps: turn.steps });
         turn.phase = shines(game).length ? "light" : "sail";
         if (captain.searchlight) this.turnUp(around(game, captain).map(cell => game.cells.indexOf(cell)));
         if (game.weather === "storm" && atSea(game, captain) && captain.crew > 0 && this.random.chance(STORM_TAKES))
@@ -101,15 +105,21 @@ class Voyage {
         return true;
     }
 
+    private throwLight() {
+        const { game } = this, { turn } = game;
+        // nothing to put out: again
+        do turn.beam = BEAMS[this.random.int(0, BEAMS.length)] as Beam; while (turn.beam === "dark" && !shines(game).length);
+    }
+
     private throwSteps() {
         const { turn } = this.game;
         turn.die = this.three();
-        turn.steps = Math.max(1, turn.die + speed(this.captain));
+        turn.steps = Math.max(1, turn.die + speed(this.captain)) + turn.extra;
     }
 
     private light(at: number, direction: number) {
         const { game } = this, { turn } = game, { beam } = turn;
-        if (turn.phase !== "light" || !beam || at === (beam === "dark" ? game.keeper : game.dark)) return false;
+        if (turn.phase !== "light" || !beam || !shines(game).some(shine => shine.at === at)) return false;
         const cells = turns(game, beam, at, direction), up = beam !== "dark";
         if (!cells.length) return false;
         for (const i of cells) game.cells[i].up = up;
@@ -134,9 +144,55 @@ class Voyage {
 
     private end() {
         const { game } = this, { turn } = game;
-        if (turn.phase !== "sail") return false;
+        if (!canEnd(game)) return false;
+        // a night in the yard
+        if (canMend(game)) this.mend();
+        if (game.turn !== turn) return true;
         this.draw(this.captain, FULL_HAND);
+        this.take();
         this.next();
+        return true;
+    }
+
+    /** What floats where the turn ended comes aboard. Sailing past leaves it. */
+    private take() {
+        const { game, captain, index } = this, cell = cellAt(game, captain)!, { tile: what } = cell;
+        const found = (amount: number) => this.tell({ type: "found", captain: index, what: what!, amount, at: { q: cell.q, r: cell.r } });
+        if (what === "bottle" || what === "chest")
+        {
+            const orders = what === "chest" ? 2 : 1;
+            found(orders);
+            this.draw(captain, captain.hand.length + orders);
+            if (what === "chest") this.earn(index, this.random.int(3, 6));
+            if (captain.hand.length > MOST_ORDERS) game.asks.push({ kind: "drop", captain: index, keep: MOST_ORDERS, why: "full" });
+        }
+        else if (what === "wreck")
+        {
+            found(2);
+            if (captain.balls < MOST_BALLS && this.random.chance(.6)) captain.balls = Math.min(MOST_BALLS, captain.balls + 2);
+            else this.earn(index, 2);
+        }
+        else if (what === "castaway")
+        {
+            found(1);
+            if (captain.crew < MOST_CREW) this.man(index, 1, "found");
+            else this.earn(index, 2);
+        }
+        else return;
+        this.clear(cell);
+    }
+
+    /** The tile leaves the board, open sea is left. */
+    private clear(cell: Game["cells"][number]) { Object.assign(cell, { ground: "deep", tile: null, up: true }); }
+
+    private drop(order: Order) {
+        const { game } = this, [ask] = game.asks;
+        if (ask?.kind !== "drop") return false;
+        const captain = game.captains[ask.captain];
+        if (!captain.hand.includes(order)) return false;
+        captain.hand.splice(captain.hand.indexOf(order), 1);
+        if (ask.why === "deal") game.deck.unshift(order); else game.discard.push(order);
+        if (captain.hand.length <= ask.keep) game.asks.shift();
         return true;
     }
 
@@ -179,20 +235,18 @@ class Voyage {
         const from = { q: captain.q, r: captain.r }, cell = cellAt(game, to)!;
         turn.steps--;
         turn.moved = true;
+        turn.blown = false;
         this.move(index, to, "sail");
         if (isHarbour(cell)) { this.hold(); this.dock(index); return true; }
         if (!cell.tile) return true;
 
         this.turnUp([game.cells.indexOf(cell)]);
         const found = (amount = 0) => this.tell({ type: "found", captain: index, what: cell.tile!, amount, at: { q: cell.q, r: cell.r } });
-        const at = game.cells.indexOf(cell);
         switch (cell.tile)
         {
             case "open": break;
             case "wind":
-                // the same wind helps once a turn, or two of them would carry you for ever
-                if (turn.winds.includes(at)) break;
-                turn.winds.push(at);
+                turn.blown = true;
                 turn.steps++;
                 found(1);
                 break;
@@ -205,54 +259,23 @@ class Voyage {
             case "shallows": {
                 found();
                 this.hold();
-                const roll = this.three();
-                this.tell({ type: "aground", captain: index, roll });
-                if (captain.hand.includes("reroll") && !turn.played) game.asks.push({ kind: "aground", captain: index, roll, from });
-                else this.aground(roll, from);
+                game.asks.push({ kind: "aground", captain: index, roll: 0, from });
                 break;
             }
-            case "bottle":
-                if (captain.hand.length >= MOST_ORDERS) break;
-                this.draw(captain, captain.hand.length + 1);
-                found(1);
-                cell.tile = "open";
-                break;
-            case "chest": {
-                const amount = this.random.int(4, 7);
-                found(amount);
-                this.earn(index, amount);
-                cell.tile = "open";
-                break;
-            }
-            case "wreck": {
-                const balls = captain.balls < MOST_BALLS && this.random.chance(.6);
-                found(2);
-                if (balls) captain.balls = Math.min(MOST_BALLS, captain.balls + 2);
-                else this.earn(index, 2);
-                cell.tile = "open";
-                break;
-            }
-            case "castaway":
-                found(1);
-                if (captain.crew < MOST_CREW) this.man(index, 1, "found");
-                else this.earn(index, 2);
-                cell.tile = "open";
-                break;
             case "kraken": case "megalodon": {
                 const monster = cell.tile;
                 found();
-                cell.tile = "open";
+                this.clear(cell);
                 this.surface(monster, to);
                 this.hold();
                 this.tell({ type: "attack", monster, captain: index });
                 this.move(index, from, "back");
-                if (this.random.chance(1 / 3)) this.man(index, -1, monster);
                 this.damage(index);
                 break;
             }
             case "pirates": {
                 found();
-                cell.tile = "open";
+                this.clear(cell);
                 const pirate: Pirate = { id: ++game.met, q: to.q, r: to.r }, beside = this.random.pick(around(game, to).filter(hex => free(game, hex)));
                 if (beside) { pirate.q = beside.q; pirate.r = beside.r; }
                 game.pirates.push(pirate);
@@ -278,11 +301,11 @@ class Voyage {
         else if (roll === 3) this.damage(index);
     }
 
-    /** Tied up: one hole mended, cargo in or home. */
+    /** Tied up: cargo in or home, and a yard mends one hole. */
     private dock(index: number) {
         const { game } = this, captain = game.captains[index], { ground, place } = cellAt(game, captain)!;
         this.tell({ type: "docked", captain: index, ground: ground as "port" | "yard", place });
-        if (leaking(captain)) this.patch(index);
+        if (ground === "yard" && leaking(captain)) this.patch(index);
         if (ground === "port" && place === captain.goal && !captain.loaded)
         {
             captain.loaded = true;
@@ -329,13 +352,12 @@ class Voyage {
         if (captain.hull > 0) return;
         // towed in with what's left
         this.tell({ type: "wrecked", captain: index });
-        const harbour = game.cells.filter(isHarbour).sort((a, b) => distance(a, captain) - distance(b, captain))[0];
+        const harbour = game.cells.filter(({ ground }) => ground === "yard").sort((a, b) => distance(a, captain) - distance(b, captain))[0];
         this.earn(index, -Math.floor(captain.coins / 2));
         this.move(index, harbour, "tow");
         captain.hull = 1;
         captain.skip = 1;
         if (index === game.turn.captain) this.hold();
-        if (harbour.ground === "port" && harbour.place === captain.goal && !captain.loaded) { captain.loaded = true; this.tell({ type: "loaded", captain: index }); }
     }
 
     // ------------------------------------------------------------------ pirates
@@ -392,8 +414,11 @@ class Voyage {
         if (ask.kind === "aground")
         {
             let { roll } = ask;
-            if (option === "reroll") { spend("reroll"); roll = this.three(); this.tell({ type: "aground", captain: index, roll }); }
-            this.aground(roll, ask.from);
+            if (option === "reroll") spend("reroll");
+            if (option !== "accept") { roll = this.three(); this.tell({ type: "aground", captain: index, roll }); }
+            // the die can be thrown again with an order
+            if (option === "roll" && captain.hand.includes("reroll") && !game.turn.played) game.asks.unshift({ ...ask, roll });
+            else this.aground(roll, ask.from);
         }
         else if (ask.kind === "overboard")
         {
@@ -401,7 +426,7 @@ class Voyage {
             if (option === "rescue" && this.three() > 1) this.tell({ type: "crew", captain: index, change: 0, how: "rescued" });
             else this.man(index, -1, "storm");
         }
-        else
+        else if (ask.kind === "pirates")
         {
             const at = game.pirates.find(({ id }) => id === ask.pirate) ?? captain;
             if (option === "pay") { this.earn(index, -ask.toll); this.tell({ type: "escaped", captain: index }); this.vanish(ask.pirate); }
@@ -445,7 +470,7 @@ class Voyage {
         this.tell({ type: "ordered", captain: index, order });
         switch (order)
         {
-            case "steam": turn.steps++; break;
+            case "steam": turn.extra++; if (turn.phase !== "roll") turn.steps++; break;
             case "lantern":
                 turn.lantern = true;
                 if (turn.held) { turn.held = false; turn.steps = turn.lost; turn.lost = 0; }
@@ -456,12 +481,12 @@ class Voyage {
             case "sounding": this.turnUp([game.cells.indexOf(cellAt(game, at!)!)]); break;
             case "wheel": {
                 const a = cellAt(game, from!)!, b = cellAt(game, at!)!, tile = a.tile!;
-                b.tile = tile; b.up = true; a.tile = "open";
+                b.ground = "sea"; b.tile = tile; b.up = true; this.clear(a);
                 this.tell({ type: "moved", tile, from: { q: a.q, r: a.r }, to: { q: b.q, r: b.r } });
                 break;
             }
             case "reroll":
-                if (which === "light") { turn.beam = BEAMS[this.random.int(0, BEAMS.length)] as Beam; if (!shines(game).length) turn.phase = "sail"; }
+                if (which === "light") { this.throwLight(); if (!shines(game).length) turn.phase = "sail"; }
                 else this.throwSteps();
                 this.tell({ type: "rolled", captain: index, die: turn.die, beam: turn.beam!, steps: turn.steps });
                 break;
@@ -470,7 +495,7 @@ class Voyage {
     }
 
     private buy(goods: Extract<Action, { type: "buy" }>["goods"]) {
-        const { game, captain, index } = this, cost = price(captain, goods);
+        const { game, captain, index } = this, cost = offer(game, goods);
         if (!inHarbour(game) || cost === null || captain.coins < cost) return false;
         this.earn(index, -cost);
         this.tell({ type: "bought", captain: index, goods });
@@ -499,8 +524,8 @@ class Voyage {
         if (!canTrade(game)) return false;
         captain.traded.push(cellAt(game, captain)!.place);
         const count = captain.hand.length;
-        for (const order of [...captain.hand]) this.discard(captain, order);
-        this.draw(captain, count);
+        this.draw(captain, count + 3);
+        this.game.asks.push({ kind: "drop", captain: this.index, keep: count, why: "trade" });
         return true;
     }
 
@@ -517,35 +542,15 @@ class Voyage {
         const { game } = this, weather = this.random.weighted(TURNS[game.weather].map(([name]) => name), TURNS[game.weather].map(([, share]) => share))!;
         if (weather !== game.weather) { game.weather = weather; this.tell({ type: "weather", weather }); }
         const out = game.captains.map((captain, index) => ({ captain, index })).filter(({ captain }) => atSea(game, captain));
-        this.hunt(out);
-        if (game.kraken) for (const { captain, index } of out)
+        for (const { captain, index } of out) for (const monster of ["kraken", "megalodon"] as const)
         {
-            if (!atSea(game, captain) || distance(captain, game.kraken) !== 1 || captain.crew < 1 || this.three() > 1) continue;
-            this.tell({ type: "attack", monster: "kraken", captain: index });
-            this.man(index, -1, "kraken");
+            const beast = game[monster];
+            if (!beast || !atSea(game, captain) || distance(captain, beast) !== 1 || !this.random.chance(BITES)) continue;
+            this.tell({ type: "attack", monster, captain: index });
+            if (monster === "kraken") this.man(index, -1, monster); else this.damage(index);
         }
         const met = new Set<number>();
         for (const pirate of [...game.pirates]) this.prowl(pirate, out.filter(({ captain, index }) => atSea(game, captain) && !met.has(index)), met);
-    }
-
-    /** It smells a leaking ship far off, a whole one only up close. */
-    private hunt(out: { captain: Captain; index: number }[]) {
-        const { game } = this, { megalodon } = game;
-        if (!megalodon) return;
-        const [prey] = out.map(entry => ({ ...entry, far: distance(entry.captain, megalodon) })).filter(({ captain, far }) => far <= (leaking(captain) ? 6 : 3)).sort((a, b) => a.far - b.far);
-        if (prey?.far === 1)
-        {
-            this.tell({ type: "attack", monster: "megalodon", captain: prey.index });
-            if (this.random.chance(.5)) this.man(prey.index, -1, "megalodon");
-            this.damage(prey.index);
-            const to = this.away(5);
-            if (to) this.surface("megalodon", to);
-            return;
-        }
-        const to = this.toward(megalodon, prey?.captain);
-        if (!to) return;
-        game.megalodon = to;
-        this.tell({ type: "swam", monster: "megalodon", from: megalodon, to, dive: false });
     }
 
     private prowl(pirate: Pirate, out: { captain: Captain; index: number }[], met: Set<number>) {

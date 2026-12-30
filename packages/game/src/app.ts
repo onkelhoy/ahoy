@@ -214,7 +214,7 @@ export class App {
         {
             const { game, out } = next, before = this.game, era = this.era, { director, world, hud, menu, results } = this;
             director.me = this.demo ? -1 : this.me;
-            if (!before || before.seed !== game.seed || before.size !== game.size) { this.open(game); await this.clock.wait(this.demo ? .2 : 1.2); }
+            if (!before || before.seed !== game.seed || before.size !== game.size) { hud.busy = true; this.open(game); await this.clock.wait(this.demo ? .2 : 1.2); }
             // too far behind, somebody was away: just how it is now
             else if (this.queue.length < 6 && out.length)
             {

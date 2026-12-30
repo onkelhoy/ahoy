@@ -7,7 +7,7 @@ export const RADIUS: Record<Size, number> = { short: 10, medium: 13, long: 17 };
 const LIGHTS: Record<Size, number> = { short: 9, medium: 13, long: 16 };
 const YARDS: Record<Size, number> = { short: 5, medium: 7, long: 9 };
 /** Out of a hundred tiles, a quarter is left open. Monsters and pirates come by size. */
-const SHARE: [Find, number][] = [["wind", 17], ["fog", 17], ["shallows", 18], ["bottle", 9], ["chest", 5], ["wreck", 6], ["castaway", 5]];
+const SHARE: [Find, number][] = [["wind", 17], ["fog", 17], ["shallows", 19], ["bottle", 9], ["chest", 3], ["wreck", 4], ["castaway", 3]];
 /** Tiles of each monster, there's still only one of it. */
 const LAIRS: Record<Size, number> = { short: 2, medium: 3, long: 4 };
 const PIRATES: Record<Size, number> = { short: 2, medium: 3, long: 5 };

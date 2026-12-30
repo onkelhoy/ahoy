@@ -53,6 +53,8 @@ ahoy-encounter { position: absolute; left: 50%; bottom: 13.5rem; translate: -50%
     .bottom { flex-direction: column; align-items: stretch; gap: 8px; padding: 0 8px max(8px, env(safe-area-inset-bottom)); }
     ahoy-hand { margin: 0 0 -7rem; justify-content: safe center; overflow-x: auto; padding: 14px 10px 0; scrollbar-width: none; }
     .mine ahoy-hand, ahoy-hand:hover { margin-bottom: -4.6rem; }
+    /* whole cards while you pick which to keep */
+    .choosing ahoy-hand, .choosing ahoy-hand:hover { margin-bottom: 0; }
     .helm { position: relative; width: 100%; padding: .7rem; gap: .5rem; background: #111a1ff2; }
     .dice ahoy-die { --size: 2.7rem; }
     .now { flex: 1 1 9rem; align-content: center; }

@@ -22,9 +22,9 @@ export class Hand extends CustomElement {
     @bind private handlePick(event: CustomEvent<Order>) { event.stopPropagation(); this.dispatchEvent(new CustomEvent("order", { detail: event.detail })); }
 
     render() {
-        const { game, me } = this, hand = game?.captains[me]?.hand ?? [], mine = !!game && waitsFor(game) === game.captains[me] && game.turn.captain === me;
+        const { game, me } = this, hand = game?.captains[me]?.hand ?? [], asked = !!game && waitsFor(game) === game.captains[me], dropping = asked && game.asks[0]?.kind === "drop", mine = asked && game.turn.captain === me;
         const middle = (hand.length - 1) / 2;
-        return html`${hand.map((order, i) => html`<ahoy-order-card order="${order}" style="${`--lean:${((i - middle) * 2.5).toFixed(1)}deg;--drop:${(Math.abs(i - middle) ** 2 * 4).toFixed(0)}px`}" chosen="${String(this.chosen === order && hand.indexOf(order) === i)}" disabled="${String(!mine || !targets(game!, order))}" @pick="${this.handlePick}"></ahoy-order-card>`)}`;
+        return html`${hand.map((order, i) => html`<ahoy-order-card order="${order}" style="${`--lean:${((i - middle) * 2.5).toFixed(1)}deg;--drop:${(Math.abs(i - middle) ** 2 * 4).toFixed(0)}px`}" chosen="${String(this.chosen === order && hand.indexOf(order) === i)}" disabled="${String(!dropping && (!mine || !targets(game!, order)))}" @pick="${this.handlePick}"></ahoy-order-card>`)}`;
     }
 }
 
