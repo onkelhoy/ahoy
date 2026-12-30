@@ -22,6 +22,7 @@ export const library = {
     yard: (seed: number) => keep(`yard ${seed}`, () => { const { mesh, smoke } = land.yard(seed); return { model: new Model(mesh), smoke }; }),
     skerry: (seed: number) => model(`skerry ${seed}`, () => land.skerry(seed)),
     shoal: (seed: number) => model(`shoal ${seed}`, () => land.shoal(seed)),
+    mainland: (seed: number) => model(`coast ${seed}`, () => land.mainland(seed)),
     mountain: (seed: number) => model(`mountain ${seed}`, () => land.mountain(seed), false),
     bottle: () => model("bottle", finds.bottle), chest: () => model("chest", finds.chest), wreck: () => model("wreck", finds.wreck), raft: () => model("raft", finds.raft),
     sailor: () => model("sailor", () => finds.sailor()), buoy: () => model("buoy", finds.buoy), cannonball: () => model("ball", finds.cannonball),

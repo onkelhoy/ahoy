@@ -9,7 +9,9 @@ import type { World } from "./world";
 const MOODS: Record<Weather, Mood> = { calm: { mist: .34, rain: 0, storm: 0, dusk: .15 }, mist: { mist: .8, rain: 0, storm: 0, dusk: .3 }, rain: { mist: .5, rain: .75, storm: .25, dusk: .4 }, storm: { mist: .5, rain: 1, storm: 1, dusk: .75 } };
 const WEATHER: Record<Weather, string> = { calm: "The sky clears", mist: "Mist rolls in", rain: "Rain", storm: "Storm. Hold on to something." };
 export type Tone = "" | "good" | "bad";
-export type Told = { say(text: string, tone?: Tone): void; roll(die: number, beam: Beam): Promise<void> };
+export type Told = { say(text: string, tone?: Tone): void; roll(die: number, beam: Beam): Promise<void>; explain(icon: "kraken" | "chum" | "pirates" | "hull", title: string, text: string): Promise<void> };
+/** Told whoever it happens to. The rest is only told when it's about you. */
+const LOUD = new Set<Happening["type"]>(["lit", "loaded", "home", "weather", "sunk", "surfaced", "wrecked"]);
 
 /** Shows what happened, one thing after the other. */
 export class Director {
@@ -52,17 +54,58 @@ export class Director {
     }
 
     async play(before: Game, after: Game, out: Happening[]) {
-        for (const happening of out) await this.show(happening, before, after);
+        const own = after.captains[this.me], sea = out.some(({ type }) => type === "round");
+        let told = false;
+        for (const [i, happening] of out.entries())
+        {
+            // far off, nobody has to wait for it
+            if (own && (happening.type === "swam" || happening.type === "prowled") && distance(happening.to, own) > 5) { void this.show(happening, before, after); continue; }
+            if (sea && !told && own && (happening.type === "attack" || happening.type === "swam" || happening.type === "pirates")) { told = true; this.told.say("The round is over, now the sea moves"); await this.clock.wait(.9); }
+            await this.show(happening, before, after);
+            await this.why(out, i, before);
+        }
+    }
+
+    /** After a blow to your own ship: what it was, why, and what it cost. */
+    private async why(out: Happening[], i: number, before: Game) {
+        const { me } = this, event = out[i], cost = (from: number) => {
+            const lines: string[] = [];
+            for (const next of out.slice(from))
+            {
+                if (!("captain" in next) || next.captain !== me) continue;
+                if (next.type === "hull" && next.change < 0) lines.push(`A hole in the hull, ${next.hull} left.`);
+                if (next.type === "crew" && next.change < 0) lines.push("One of your crew is gone.");
+                if (next.type === "coins" && next.change < 0) lines.push(`${-next.change} coins lost.`);
+                if (next.type === "wrecked") lines.push("She sank. You're towed to the nearest harbour and sit out a turn.");
+            }
+            return lines.join("\n") || "You got away with it, this time.";
+        };
+        if (!("captain" in event) || event.captain !== me) return;
+        // once everything of it was seen
+        const last = !out.slice(i + 1).some(next => "captain" in next && next.captain === me && ["hull", "crew", "coins", "wrecked", "sailed"].includes(next.type));
+        if (!last) return;
+        const from = out.findIndex(other => (other.type === "attack" || other.type === "boarded") && other.captain === me), blow = out[from];
+        if (!blow) return;
+        if (blow.type === "boarded") return this.told.explain("pirates", "The pirates came aboard", `You didn't get away.\n${cost(from)}`);
+        if (blow.type !== "attack") return;
+        const kraken = blow.monster === "kraken", tile = out.some(other => other.type === "found" && other.captain === me && other.what === blow.monster), leaked = before.captains[me].hull < before.captains[me].hullMax;
+        const reason = tile ? "You sailed onto a dark tile, and it was waiting under it. Light shows you what's there first." : kraken ? "You were beside it when the round ended." : leaked ? "It was beside you when the round ended. It follows ships with a hole in the hull, so mend yours." : "It was beside you when the round ended.";
+        return this.told.explain(kraken ? "kraken" : "chum", kraken ? "The kraken got hold of you" : "The megalodon bit you", `${reason}\n${cost(from)}`);
+    }
+
+    private heardBy(event: Happening) {
+        const mine = "captain" in event && event.captain === this.me;
+        return { say: (text: string, tone?: Tone) => { if (mine || LOUD.has(event.type)) this.told.say(text, tone); }, roll: this.told.roll };
     }
 
     private async show(event: Happening, before: Game, game: Game): Promise<unknown> {
-        const { world, clock, told } = this;
+        const { world, clock } = this, told = this.heardBy(event);
         switch (event.type)
         {
             case "turn": {
                 const captain = game.captains[event.captain];
                 this.look(captain);
-                if (event.captain === this.me) this.hear("turn", null, .5);
+                if (event.captain === this.me) { this.hear("turn", null, .5); told.say("Your turn", "good"); }
                 return clock.wait(.35);
             }
             case "round": return;
@@ -72,7 +115,7 @@ export class Director {
                 return clock.wait(event.captain === this.me ? .1 : .4);
             }
             case "lit": {
-                const tower = game.cells.find(({ ground, place }) => ground === "light" && place === event.at)!, round = event.beam === "ring" || event.beam === "flood" || event.beam === "dark";
+                const tower = game.cells.find(({ ground, place }) => ground === "light" && place === event.at)!, round = event.beam === "ring" || event.beam === "dark";
                 this.look(tower);
                 this.hear("lamp", tower, .8);
                 if (event.up) { const [x, z] = toWorld(tower), aim = event.cells.map(i => toWorld(game.cells[i])).reduce(([a, b], [c, d]) => [a + c - x, b + d - z], [0, 0]); await world.shine(event.at, round ? null : event.beam === "beam" ? angleOf(tower, step(tower, event.direction)) : Math.atan2(aim[0], aim[1])); }
@@ -98,6 +141,7 @@ export class Director {
                 return clock.wait(.9);
             }
             case "stuck": told.say(this.does(game, event.captain, "sit this one out", "sits this one out"), "bad"); return clock.wait(.6);
+            case "blocked": told.say(`${event.monster === "kraken" ? "The kraken" : "The megalodon"} blocks the way, no further this turn`, "bad"); this.hear("creak", game.captains[event.captain], .6); return clock.wait(.7);
             case "hull": {
                 const at = game.captains[event.captain], ship = world.ships[event.captain];
                 if (event.change < 0) { this.hear("crash", at, .8); world.splash(ship.x, ship.z, 22); ship.hurt = Math.min(2, ship.hurt + 1); told.say(event.hull ? `${event.captain === this.me ? "Your" : `${at.name}'s`} hull is down to ${event.hull}` : "She's going down", "bad"); }
@@ -190,7 +234,7 @@ export class Director {
     }
 
     private async found({ what, captain, amount, at }: Extract<Happening, { type: "found" }>, game: Game) {
-        const { told, clock, world } = this, mine = captain === this.me, [x, z] = toWorld(at);
+        const { clock, world } = this, told = this.heardBy({ type: "found", what, captain, amount, at }), mine = captain === this.me, [x, z] = toWorld(at);
         switch (what)
         {
             case "wind": this.hear("good", null, mine ? .35 : .1); told.say("A fair wind, one more step"); return clock.wait(.2);

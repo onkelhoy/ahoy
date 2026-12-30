@@ -28,10 +28,10 @@ export class Wildlife {
                 this.gulls.push({ thing: add(new Thing(library.gullBody()).add(left, right)), left, right, x, z, r: .8 + ((i * 7 + k * 3) % 5) * .22, y: 1.25 + ((i + k * 2) % 4) * .28, at: i * 2 + k * 3, speed: (.5 + (i % 3) * .12) * (k ? -1 : 1) });
             }
         });
-        // a bell buoy off every port, on the outside
-        for (let i = 0; i < 6; i++) { const [x, z] = toWorld(placeOf(game, "port", i)), far = Math.hypot(x, z) || 1, out = (far + 1.9) / far; this.buoys.push({ thing: add(new Thing(library.buoy())), x: x * out + z / far * .8, z: z * out - x / far * .8, ring: i * 1.7 + 2 }); }
+        // a bell buoy off every port, on a corner between the tiles
+        for (let i = 0; i < 6; i++) { const [x, z] = toWorld(placeOf(game, "port", i)), far = Math.hypot(x, z) || 1, out = (far - 1.732) / far; this.buoys.push({ thing: add(new Thing(library.buoy())), x: x * out + z / far, z: z * out - x / far, ring: i * 1.7 + 2 }); }
         for (const [kind, count] of [["dolphin", 3], ["whale", 1]] as const) for (let i = 0; i < count; i++) this.leaps.push({ thing: add(new Thing(animals[kind])), x: 0, z: 0, yaw: 0, wait: kind === "whale" ? 9 : 5 + i * .35, at: -1, long: kind === "whale" ? 7 : 1.5, high: kind === "whale" ? .12 : .55, kind });
-        for (let i = 0; i < 2; i++) this.sharks.push({ thing: add(new Thing(animals.shark)), x: Math.sin(i * 2.6 + 1) * (this.edge + 2.6), z: Math.cos(i * 2.6 + 1) * (this.edge + 2.6), r: .9 + i * .4, at: i * 3 });
+        for (let i = 0; i < 2; i++) this.sharks.push({ thing: add(new Thing(animals.shark)), x: Math.sin((i * 3 + 1) * Math.PI / 3) * (this.edge + 1.5), z: Math.cos((i * 3 + 1) * Math.PI / 3) * (this.edge + 1.5), r: .9 + i * .4, at: i * 3 });
     }
 
     update(dt: number, focus: { x: number; z: number }) {
@@ -79,8 +79,8 @@ export class Wildlife {
             leap.wait -= dt;
             if (leap.wait > 0) return;
             const lead = this.leaps[0], along = kind === "dolphin" && leap !== lead && lead.at >= 0;
-            // outside the board, where nobody sails
-            const a = along ? 0 : Math.random() * 6.28, far = this.edge + (whale ? 4.5 : 2.2);
+            // outside the board, in the open sea between two coasts
+            const a = along ? 0 : Math.floor(Math.random() * 6) * Math.PI / 3 + Math.random() * .2 - .1, far = this.edge + (whale ? 2.5 : 1);
             leap.x = along ? lead.x + Math.random() * .8 : Math.sin(a) * far;
             leap.z = along ? lead.z + Math.random() * .8 : Math.cos(a) * far;
             leap.yaw = along ? lead.yaw : a + Math.PI / 2;

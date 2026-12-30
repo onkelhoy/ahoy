@@ -42,6 +42,21 @@ describe("the map", () => {
     });
 });
 
+describe("a monster in the way", () => {
+    it("stops whoever comes beside it, and can't be sailed onto", () => {
+        const game = start(3), me = game.captains[0], middle = { q: 0, r: 0 };
+        for (const cell of game.cells) if (distance(cell, middle) < 5) Object.assign(cell, { ground: "deep", tile: null, place: -1 });
+        Object.assign(me, { q: 3, r: 0 });
+        game.kraken = { q: 0, r: 0 };
+        Object.assign(game.turn, { captain: 0, phase: "sail", steps: 4 });
+        assert.ok(play(game, { type: "sail", to: { q: 2, r: 0 } }) && !game.turn.held);
+        const out = play(game, { type: "sail", to: { q: 1, r: 0 } });
+        assert.ok(out.some(({ type }) => type === "blocked") && game.turn.held && !moves(game).length);
+        game.turn.held = false; game.turn.steps = 2;
+        assert.equal(play(game, { type: "sail", to: middle }), null);
+    });
+});
+
 describe("packing", () => {
     it("comes out the same, and small enough to send", () => {
         const game = start(9, 6, "long");

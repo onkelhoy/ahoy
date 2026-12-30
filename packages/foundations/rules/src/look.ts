@@ -5,7 +5,7 @@ import type { Action, Beam, Captain, Game, Goods, Option, Order } from "./types"
 /** Everything you can ask about a game without changing it. */
 
 export const MOST_CREW = 5, MOST_BALLS = 5, MOST_ORDERS = 5, FULL_HAND = 3, MOST_ENGINE = 2, FIRE_RANGE = 2;
-export const BEAMS: readonly Beam[] = ["ring", "fan", "beam", "flood", "dark", "dark"];
+export const BEAMS: readonly Beam[] = ["ring", "ring", "fan", "beam", "dark", "dark"];
 
 export const current = (game: Game) => game.captains[game.turn.captain];
 /** Who the game waits for. */
@@ -59,9 +59,7 @@ export function reach(beam: Beam, at: Hex, direction: number): Hex[] {
     };
     switch (beam)
     {
-        case "ring": return disc(1);
-        case "flood": return disc(2);
-        case "dark": return disc(2);
+        case "ring": case "dark": return disc(1);
         case "beam": return [1, 2, 3, 4, 5].map(times => step(at, direction, times));
         case "fan": {
             const [a, b] = [direction, direction + 1];

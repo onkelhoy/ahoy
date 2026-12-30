@@ -1,5 +1,5 @@
 import { bind, CustomElement, html, property } from "@papit/web-component";
-import { current, distance, inRange, leaking, placeOf, PORTS, targets, waitsFor, type Action, type Beam, type Game, type Option, type Order } from "@ahoy/rules";
+import { atSea, current, distance, inRange, leaking, placeOf, PORTS, targets, waitsFor, type Action, type Beam, type Game, type Hex, type Option, type Order } from "@ahoy/rules";
 import "@papit/button";
 import "@ahoy/captains";
 import type { Captains } from "@ahoy/captains";
@@ -14,13 +14,14 @@ import type { Encounter } from "@ahoy/encounter";
 import "@ahoy/hand";
 import type { Hand } from "@ahoy/hand";
 import "@ahoy/icon";
+import type { IconName } from "@ahoy/icon";
 import "@ahoy/shop";
 import type { Shop } from "@ahoy/shop";
 import "@ahoy/stat";
 
 import sheet from "./style.css" with { type: "css" };
 
-const BEAM: Record<Beam, string> = { ring: "all round", fan: "a fan", beam: "a long beam", flood: "far and wide", dark: "put one out" };
+const BEAM: Record<Beam, string> = { ring: "the six tiles round a lighthouse", fan: "a fan of five tiles", beam: "a line of five tiles", dark: "" };
 const AIM: Partial<Record<Order, string>> = { kraken: "Where does the kraken surface?", chum: "Where do you throw the chum?", sounding: "Which tile beside you?", wheel: "Which wind or fog?" };
 const WEATHER = { calm: "Calm", mist: "Mist", rain: "Rain", storm: "Storm" };
 
@@ -46,6 +47,8 @@ export class Hud extends CustomElement {
     @property({ type: Boolean, attribute: false, rerender: true }) rethrow: boolean = false;
     private game: Game | null = null;
     private me = -1;
+    private news: { icon: IconName; title: string; text: string } | null = null;
+    private read: () => void = () => undefined;
 
     show(game: Game, me: number) { this.game = game; this.me = me; this.requestUpdate(); }
 
@@ -110,6 +113,27 @@ export class Hud extends CustomElement {
         return undefined;
     }
 
+    /** What's close enough to hurt you when the round ends. */
+    private get danger() {
+        const { game, me } = this, captain = game?.captains[me];
+        if (!game || !captain || captain.done !== null || !atSea(game, captain)) return "";
+        const near = (hex: Hex | null) => hex ? distance(hex, captain) : 99, shark = near(game.megalodon), hunted = shark <= (leaking(captain) ? 6 : 3);
+        if (shark === 1) return "The megalodon is beside you. Get away, or it bites when the round ends.";
+        if (near(game.kraken) === 1) return "You're in reach of the kraken. Move on before the round ends.";
+        if (game.pirates.some(pirate => near(pirate) === 1)) return "Pirates beside you. They board when the round ends.";
+        if (hunted) return `The megalodon is after you, ${shark} tiles away.${leaking(captain) ? " It smells the hole in your hull." : ""}`;
+        return "";
+    }
+
+    /** Stops the game to say what happened to you, until you've read it. */
+    explain(icon: IconName, title: string, text: string): Promise<void> {
+        this.dismiss();
+        this.news = { icon, title, text };
+        this.requestUpdate();
+        return new Promise(read => { this.read = read; });
+    }
+    @bind dismiss() { this.news = null; this.requestUpdate(); this.read(); }
+
     /** What to do now, in a few words, and the button for it. */
     private get now() {
         const { game, me, busy } = this, line = (text: string, more: unknown = "") => html`<div class="now"><p role="status">${text}</p>${more}</div>`;
@@ -121,13 +145,13 @@ export class Hud extends CustomElement {
         if (this.rethrow) return line("Which die again?", html`<div class="pair"><pap-button @click="${this.handleStep}">Steps</pap-button><pap-button @click="${this.handleLight}">Light</pap-button><pap-button variant="clear" @click="${this.handleCancel}">Neither</pap-button></div>`);
         if (this.aiming) return line(this.placing ? "And where does it go?" : AIM[this.aiming as Order] ?? "", html`<pap-button variant="outline" @click="${this.handleCancel}">Never mind</pap-button>`);
         if (turn.phase === "roll") return line("Your turn", html`<pap-button size="large" @click="${this.handleRoll}">Roll the dice</pap-button>`);
-        if (turn.phase === "light") return line(turn.beam === "dark" ? "Tap the lighthouse to put out" : `The light goes ${BEAM[turn.beam!]}. Tap a lit lighthouse, or where it should shine.`);
+        if (turn.phase === "light") return line(turn.beam === "dark" ? "Dark: tap a lighthouse to put out, the tiles round it turn face down again." : `Light: turn up ${BEAM[turn.beam!]}. Tap a lighthouse, or where it should shine.`);
         const fire = inRange(game).length ? html`<pap-button variant="outline" @click="${this.handleFire}">Fire at the pirates</pap-button>` : "";
         return line(turn.held ? "No further this turn" : turn.steps ? `${turn.steps} ${turn.steps === 1 ? "step" : "steps"} left. Tap a bright tile.` : "Out of steps", html`${fire}${end}`);
     }
 
     render() {
-        const { game, me } = this, captain = game?.captains[me];
+        const { game, me } = this, captain = game?.captains[me], { news, danger } = this;
         if (!game || !captain) return html`<div></div>`;
         const to = captain.loaded ? captain.home : captain.goal, mine = current(game) === captain;
         return html`
@@ -141,11 +165,13 @@ export class Hud extends CustomElement {
             </div>
             <div class="log" role="log"></div>
             ${this.charted ? html`<div class="sheet"><ahoy-chart @go="${this.handleGo}"></ahoy-chart><pap-button variant="filled" @click="${this.handleChart}">Close the chart</pap-button></div>` : ""}
+            ${news ? html`<section class="news" role="alertdialog" aria-label="${news.title}"><ahoy-icon name="${news.icon}"></ahoy-icon><h2>${news.title}</h2><p>${news.text}</p><pap-button @click="${this.dismiss}">Carry on</pap-button></section>` : ""}
             <ahoy-encounter hidden="hidden" @choose="${this.handleChoose}"></ahoy-encounter>
             <div class="${`bottom${mine ? " mine" : ""}`}">
                 <ahoy-hand chosen="${this.aiming}" @order="${this.handleOrder}"></ahoy-hand>
                 <div class="helm">
                     <div class="mine-stats"><ahoy-stat icon="hull" label="Hull" value="${String(captain.hull)}" of="${String(captain.hullMax)}" low="${String(captain.hull === 1)}"></ahoy-stat><ahoy-stat icon="crew" label="Crew" value="${String(captain.crew)}" low="${String(captain.crew <= 2)}"></ahoy-stat><ahoy-stat icon="coins" label="Coins" value="${String(captain.coins)}"></ahoy-stat><ahoy-stat icon="balls" label="Cannonballs" value="${String(captain.balls)}"></ahoy-stat></div>
+                    ${danger ? html`<p class="danger">${danger}</p>` : ""}
                     <div class="dice"><ahoy-die kind="light"></ahoy-die><ahoy-die kind="steps"></ahoy-die>${this.now}</div>
                 </div>
             </div>`;

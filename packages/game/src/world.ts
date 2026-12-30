@@ -126,6 +126,8 @@ export class World {
         for (const list of [stage.tiles, stage.things, stage.lamps]) list.length = 0;
         for (const map of [this.finds, this.shown, this.berths, this.pirates, this.marks]) map.clear();
         this.chimneys = [];
+        const ports = game.cells.filter(({ ground }) => ground === "port");
+        for (const port of ports) { const [x, z] = toWorld(port), coast = new Thing(library.mainland(port.place)).at(x, 0, z); coast.yaw = Math.atan2(-x, -z); stage.things.push(coast); }
         game.cells.forEach((cell, i) => {
             const [x, z] = toWorld(cell), tile = new Tile(x, z), seed = cell.place + 1;
             stage.tiles.push(tile);
@@ -136,7 +138,7 @@ export class World {
             {
                 // the quay looks at the most water
                 const open = DIRECTIONS.map((_, k) => step(cell, k)).filter(hex => { const other = cellAt(game, hex); return other && isWater(other) && !isHarbour(other); });
-                const side = open.sort((a, b) => Math.hypot(...toWorld(a)) - Math.hypot(...toWorld(b)))[0] ?? step(cell, 5), [sx, sz] = toWorld(side), yaw = Math.atan2(sx - x, sz - z);
+                const side = cell.ground === "port" ? open.sort((a, b) => distance(a, { q: 0, r: 0 }) - distance(b, { q: 0, r: 0 }) || Math.abs(a.q + a.r) - Math.abs(b.q + b.r))[0] : open.sort((a, b) => Math.hypot(...toWorld(a)) - Math.hypot(...toWorld(b)))[0] ?? step(cell, 5), [sx, sz] = toWorld(side), yaw = Math.atan2(sx - x, sz - z);
                 const { model, smoke } = cell.ground === "port" ? library.port(seed, cell.place) : library.yard(seed), thing = add(new Thing(model));
                 thing.yaw = yaw;
                 chimney(thing, [smoke]);
@@ -148,7 +150,7 @@ export class World {
                 add(new Thing(model));
                 stage.lamps[cell.place] = { x: x + lamp[0], y: lamp[1], z: z + lamp[2], angle: cell.place * 1.3, colour: LAMP, power: .5 };
             }
-            else if (cell.ground === "rock") add(new Thing(library.skerry(i))).yaw = i;
+            else if (cell.ground === "rock" && ports.every(port => distance(port, cell) > 1)) add(new Thing(library.skerry(i))).yaw = i;
         });
         // the mainland, further off than you can go
         for (let i = 0; i < 9; i++)

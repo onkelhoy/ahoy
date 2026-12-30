@@ -7,7 +7,7 @@ import { loadAnimals } from "@ahoy/models";
 import { explain, invited, Room, Table } from "@ahoy/net";
 import "@ahoy/results";
 import type { Results } from "@ahoy/results";
-import { canMend, current, fromWorld, indexOf, inHarbour, inRange, moves, newGame, placeOf, PORTS, reach, same, shines, targets, toWorld, waitsFor, type Action, type Game, type Happening, type Hex, type Order, type Shine, type Size } from "@ahoy/rules";
+import { around, canMend, current, fromWorld, indexOf, inHarbour, inRange, moves, newGame, placeOf, PORTS, reach, same, shines, targets, toWorld, waitsFor, type Action, type Game, type Happening, type Hex, type Order, type Shine, type Size } from "@ahoy/rules";
 import { Sound } from "@ahoy/sound";
 import { BoardView, Stage } from "@ahoy/stage";
 
@@ -70,6 +70,7 @@ export class App {
         this.world = new World(this.stage, this.view, this.clock, animals);
         this.director = new Director(this.world, this.stage, this.view, this.clock, this.sound, {
             say: (text, tone = "") => { if (!this.demo) this.hud.say(text, tone); },
+            explain: (icon, title, text) => this.demo ? Promise.resolve() : this.hud.explain(icon, title, text),
             roll: (die, beam) => this.demo ? Promise.resolve() : this.hud.roll(die, beam),
         });
         await this.stage.prepare();
@@ -184,6 +185,7 @@ export class App {
         this.queue = [];
         this.game = null;
         this.clock.hurry();
+        this.hud.dismiss();
         table.on("play", ({ game, out }) => { if (this.table === table) { this.queue.push({ game, out }); void this.work(); } });
     }
 
@@ -350,6 +352,8 @@ export class App {
             put(inRange(game), RED);
         }
         else marks.set(at(captain), mark(AMBER, .8));
+        // red is within reach of something
+        for (const beast of [game.kraken, game.megalodon, ...game.pirates]) if (beast && !this.aiming && game.turn.phase === "sail") for (const hex of around(game, beast)) { const i = at(hex); marks.set(i, mark(RED, marks.has(i) ? .95 : .35)); }
         if (hovered >= 0 && marks.has(hovered)) this.view.cursor = "pointer";
     }
 

@@ -8,7 +8,7 @@ const LIGHTS: Record<Size, number> = { short: 9, medium: 13, long: 16 };
 const YARDS: Record<Size, number> = { short: 5, medium: 7, long: 9 };
 /** Out of a hundred tiles. The monsters have one each, the pirates come by size. */
 const SHARE: [Find, number][] = [["wind", 14], ["fog", 14], ["shallows", 17], ["bottle", 6], ["chest", 4], ["wreck", 4], ["castaway", 3]];
-const PIRATES: Record<Size, number> = { short: 3, medium: 5, long: 8 };
+const PIRATES: Record<Size, number> = { short: 2, medium: 3, long: 5 };
 
 export const PORTS = ["Kaldhamn", "Skerrow", "Varnmouth", "Holmgat", "Tarnwick", "Brennsund"];
 export const YARD_NAMES = ["Rustholm", "Tar Island", "Anvil Skerry", "Keelby", "Oakum", "Pitch Rock", "Slipway Sound", "Caulker Bay", "Hawser Holm"];
@@ -46,6 +46,8 @@ export function makeMap(size: Size, random: Random): { radius: number; cells: Ce
         // a port in every corner: home and goal are as far apart for everyone
         const ports = DIRECTIONS.map((_, i) => step(middle, i, radius - 1));
         ports.forEach((hex, i) => Object.assign(cellAt(board, hex)!, { ground: "port", place: i }));
+        // the mainland starts right behind a port
+        for (const cell of cells) if (distance(cell, middle) === radius && ports.some(port => distance(port, cell) === 1)) cell.ground = "rock";
 
         const free = random.shuffle([...cells]), taken: Hex[] = [];
         const put = (ground: Ground, count: number, apart: number) => {

@@ -13,7 +13,7 @@ const TURNS: Record<Weather, [Weather, number][]> = {
     rain: [["calm", 2], ["rain", 4], ["storm", 4]],
     storm: [["storm", 5], ["rain", 5]],
 };
-const STORM_TAKES = .2, YARD_PIRATES = 1 / 6;
+const STORM_TAKES = .1, YARD_PIRATES = 1 / 6;
 
 export type Seat = { id: string; name: string; bot?: boolean; /** 0..5 */ colour?: number };
 
@@ -63,7 +63,7 @@ class Voyage {
         {
             case "roll": return this.roll();
             case "light": return this.light(action.at, action.direction);
-            case "sail": return this.sail(action.to);
+            case "sail": { const { index } = this; return this.sail(action.to) && this.block(index); }
             case "fire": return this.fire(action.pirate);
             case "order": return this.order(action.order, action.at, action.from, action.which);
             case "choose": return this.choose(action.option);
@@ -259,6 +259,19 @@ class Voyage {
                 break;
             }
         }
+        return true;
+    }
+
+    /** Nobody slips past a monster: beside one, a ship goes no further this turn. */
+    private block(index: number) {
+        const { game } = this, { turn } = game, captain = game.captains[index];
+        if (turn.captain !== index || turn.phase !== "sail" || !atSea(game, captain)) return true;
+        const monster = around(game, captain).map(hex => monsterAt(game, hex)).find(Boolean);
+        if (!monster) return true;
+        turn.lost = 0;
+        if (turn.held) return true;
+        this.hold();
+        this.tell({ type: "blocked", captain: index, monster });
         return true;
     }
 
@@ -548,7 +561,7 @@ class Voyage {
     }
 
     private prowl(pirate: Pirate, out: { captain: Captain; index: number }[], met: Set<number>) {
-        const near = () => out.map(entry => ({ ...entry, far: distance(entry.captain, pirate) })).filter(({ far }) => far <= 4).sort((a, b) => a.far - b.far)[0];
+        const near = () => out.map(entry => ({ ...entry, far: distance(entry.captain, pirate) })).filter(({ far }) => far <= 3).sort((a, b) => a.far - b.far)[0];
         const prey = near(), from = { q: pirate.q, r: pirate.r }, to = prey?.far === 1 ? null : this.toward(pirate, prey?.captain);
         if (to) { pirate.q = to.q; pirate.r = to.r; this.tell({ type: "prowled", pirate: pirate.id, from, to, dive: false }); }
         const beside = near();

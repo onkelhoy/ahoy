@@ -115,6 +115,30 @@ export function shoal(seed: number) {
     return b.build();
 }
 
+/** The coast behind a port, in the same place as the port and turned the same way: hills, a wood, some farms, and mountains. */
+export function mainland(seed: number) {
+    const b = new MeshBuilder(), random = new Random(`coast ${seed}`);
+    // the shore bends round the board
+    const shore = (x: number) => -1.75 + Math.abs(x) * .56, hill = (x: number, back: number, r: number, h: number, options = {}) => rock(b, random, [x, -.05, shore(x) - back], r, h, { sides: 13, moss: .85, ...options });
+    hill(0, 0, 1.25, .42, { flat: .75 });
+    for (const side of [-1, 1])
+    {
+        hill(side * 1.5, 0, 1.02, .34, { flat: .75 });
+        for (let i = 0; i < 4; i++) hill(side * (3.3 + i * 1.7), .75 + random.float(0, .5), random.float(1.1, 1.5), random.float(.3, .6), { flat: .5 });
+        for (let i = 0; i < 4; i++) hill(side * (1 + i * 2.4), 2.2 + random.float(0, .8), random.float(1.8, 2.3), random.float(.7, 1.4), { flat: .25 });
+        for (let i = 0; i < 3; i++) hill(side * (1.4 + i * 3.4), 5.6 + random.float(0, 1), random.float(2.6, 3.3), random.float(2, 3.6), { snow: .35, moss: .5 });
+    }
+    for (let i = 0; i < 90; i++)
+    {
+        const x = random.float(-8.5, 8.5), z = shore(x) - random.float(.1, 1.9), s = random.float(.12, .24), y = .2 + random.float(0, .14);
+        if (Math.abs(x) < .8 && z > -2.1) continue;
+        tube(b, [x, y - .15, z], [x, y + s * .5, z], .016, .014, "#3b3028", 4);
+        tube(b, [x, y + s * .3, z], [x, y + s * 1.7, z], s * .42, .003, random.pick(["#2c4038", "#34483b", "#273a35"])!, 6);
+    }
+    for (let i = 0; i < 9; i++) { const x = random.float(1, 6.5) * (i % 2 ? 1 : -1); house(b, [x, .3, shore(x) + random.float(-.1, .5)], .15, .11, .19, random.float(-.6, .6), random.pick(WALLS)!, random.pick(ROOFS)!); }
+    return b.build();
+}
+
 /** Snow on the mainland, behind the mist. */
 export function mountain(seed: number) {
     const b = new MeshBuilder(), random = new Random(`mountain ${seed}`);
