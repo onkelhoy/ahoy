@@ -139,7 +139,7 @@ export class World {
                 const side = open.sort((a, b) => Math.hypot(...toWorld(a)) - Math.hypot(...toWorld(b)))[0] ?? step(cell, 5), [sx, sz] = toWorld(side), yaw = Math.atan2(sx - x, sz - z);
                 const { model, smoke } = cell.ground === "port" ? library.port(seed, cell.place) : library.yard(seed), thing = add(new Thing(model));
                 thing.yaw = yaw;
-                chimney(thing, smoke as unknown as number[][]);
+                chimney(thing, [smoke]);
                 this.berths.set(i, { x: x + Math.sin(yaw) * 1.0, z: z + Math.cos(yaw) * 1.0, yaw: yaw + Math.PI / 2 });
             }
             else if (cell.ground === "light")

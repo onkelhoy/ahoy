@@ -1,10 +1,12 @@
 import { Camera, GameEngine } from "@papit/game-engine";
 import "@ahoy/hud";
+import type { Hud } from "@ahoy/hud";
 import "@ahoy/menu";
-import type { Settings } from "@ahoy/menu";
+import type { Menu, Settings } from "@ahoy/menu";
 import { loadAnimals } from "@ahoy/models";
 import { explain, invited, Room, Table } from "@ahoy/net";
 import "@ahoy/results";
+import type { Results } from "@ahoy/results";
 import { canMend, current, fromWorld, indexOf, inHarbour, inRange, moves, newGame, placeOf, PORTS, reach, same, shines, targets, toWorld, waitsFor, type Action, type Game, type Happening, type Hex, type Order, type Shine, type Size } from "@ahoy/rules";
 import { Sound } from "@ahoy/sound";
 import { BoardView, Stage } from "@ahoy/stage";
@@ -26,9 +28,9 @@ class Demo extends Table {
 export class App {
     readonly clock = new Clock();
     readonly sound = new Sound();
-    private readonly menu = document.createElement("ahoy-menu");
-    private readonly hud = document.createElement("ahoy-hud");
-    private readonly results = document.createElement("ahoy-results");
+    private readonly menu = document.createElement("ahoy-menu") as Menu;
+    private readonly hud = document.createElement("ahoy-hud") as Hud;
+    private readonly results = document.createElement("ahoy-results") as Results;
     private readonly view: BoardView;
     readonly stage: Stage;
     private readonly engine: GameEngine;
@@ -53,7 +55,7 @@ export class App {
 
     constructor(canvas: HTMLCanvasElement) {
         this.engine = new GameEngine({ name: "main", query: "canvas", type: "webgpu", contextSetting: { alpha: "opaque" } });
-        const layer = this.engine.layers.main as any;
+        const layer = (this.engine.layers as any).main;
         this.view = new BoardView(canvas, { ontap: (x, z, touch) => this.tap(fromWorld(x, z), touch), onhover: (x, z) => this.over(fromWorld(x, z)) });
         layer.camera = new Camera({ fov: .52, near: .5, far: 260, controllers: [this.view] });
         this.stage = new Stage(layer, this.view);
