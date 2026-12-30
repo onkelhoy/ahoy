@@ -187,6 +187,7 @@ export class App {
         this.era++;
         this.queue = [];
         this.game = null;
+        this.clock.skip = true;
         this.clock.hurry();
         this.hud.dismiss();
         table.on("play", ({ game, out }) => { if (this.table === table) { this.queue.push({ game, out }); void this.work(); } });
@@ -238,6 +239,7 @@ export class App {
     /** Another board. */
     private open(game: Game) {
         const { world, director, view, hud, menu, results, demo } = this;
+        this.clock.skip = false;
         world.build(game);
         world.wildlife!.heard = (name, at, volume = 1) => this.sound.play(name, { at, volume: volume * this.closeness });
         this.sound.effects = demo ? 0 : 1;

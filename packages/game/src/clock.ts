@@ -4,11 +4,13 @@ type Run = { at: number; seconds: number; step: (t: number) => void; done: () =>
 export class Clock {
     /** times the normal speed */
     pace = 1;
+    /** nothing takes time: another game is about to start */
+    skip = false;
     private readonly runs = new Set<Run>();
 
     /** `step` gets 0..1, the last one is 1. */
     run(seconds: number, step: (t: number) => void = () => undefined): Promise<void> {
-        if (document.hidden || seconds <= 0) { step(1); return Promise.resolve(); }
+        if (this.skip || document.hidden || seconds <= 0) { step(1); return Promise.resolve(); }
         return new Promise(done => { step(0); this.runs.add({ at: 0, seconds, step, done }); });
     }
     wait(seconds: number) { return this.run(seconds); }
