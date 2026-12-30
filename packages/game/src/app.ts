@@ -102,9 +102,9 @@ export class App {
         on(menu, "create", () => void this.create());
         on(menu, "join", (code: string) => void this.join(code));
         on(menu, "leave", () => this.home());
-        on(menu, "start", () => this.table.start());
-        on(menu, "table", part => this.table.set(part));
-        on(menu, "paint", (colour: number) => this.table.paint(colour));
+        on(menu, "start", () => (this.waiting ?? this.table).start());
+        on(menu, "table", part => (this.waiting ?? this.table).set(part));
+        on(menu, "paint", (colour: number) => (this.waiting ?? this.table).paint(colour));
         on(menu, "resume", () => { menu.hidden = true; });
         on(hud, "menu", () => { menu.sailing = true; menu.screen = "settings"; menu.hidden = false; });
         on(hud, "act", (action: Action) => this.act(action));
@@ -131,6 +131,9 @@ export class App {
     private go(hex: Hex) { const [x, z] = toWorld(hex); this.view.look({ x, z, far: innerHeight > innerWidth ? 17 : 12, pace: 3 }); }
 
     private home() {
+        const { waiting } = this;
+        this.waiting = null;
+        waiting?.leave();
         this.table.leave();
         const demo = new Demo("");
         this.menu.sailing = false;
