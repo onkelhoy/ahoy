@@ -1,4 +1,10 @@
-:host {
-    color: var(--text);
-    background-color: var(--background, light-dark(oklch(96% 0 0), oklch(17% 0 0)));
-}
+:host { display: block; }
+:host([hidden]) { display: none; }
+section { box-sizing: border-box; width: min(27rem, 100%); padding: 1rem; border-radius: 8px; background: var(--deep); color: var(--foam); box-shadow: 0 12px 40px #000a, inset 0 0 0 1px var(--edge); }
+header { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+header ahoy-icon { flex: none; width: 3.2rem; height: 3.2rem; color: var(--signal); }
+header ahoy-die { flex: none; }
+h2 { margin: 0; font: 400 1.6rem/1.1 var(--display); }
+p { margin: .25rem 0 0; }
+.answers { display: grid; gap: 8px; }
+pap-button { width: 100%; }

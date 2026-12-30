@@ -1,4 +1,9 @@
-:host {
-    color: var(--text);
-    background-color: var(--background, light-dark(oklch(96% 0 0), oklch(17% 0 0)));
-}
+:host { display: block; width: 8.25rem; }
+button { box-sizing: border-box; width: 100%; height: 100%; min-height: 9.75rem; display: grid; grid-template-rows: auto auto 1fr; gap: .3rem; justify-items: start; text-align: left; padding: .7rem; border: 0; border-radius: 6px; background: var(--paper); color: var(--ink); font: 500 .95rem/1.2 var(--body); cursor: pointer; box-shadow: 0 6px 16px #0007; transition: transform .16s ease-out, background .16s; }
+ahoy-icon { width: 2.6rem; height: 2.6rem; color: #35505b; }
+strong { font: 400 1.12rem/1.1 var(--display); }
+button:hover { transform: translateY(-6px); background: #dedfd5; }
+button:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+:host([disabled]:not([disabled="false"])) button { background: #7f898a; cursor: default; transform: none; }
+:host([disabled]:not([disabled="false"])) ahoy-icon { color: #37474d; }
+:host([chosen]:not([chosen="false"])) button { background: var(--lamp); transform: translateY(-10px); }

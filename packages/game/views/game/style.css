@@ -1,0 +1,10 @@
+@import "@ahoy/look";
+
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.labels { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.labels[hidden], .labels span[hidden] { display: none; }
+.labels span { position: absolute; top: 0; left: 0; font: 400 1.05rem/1 var(--display); color: #e4e7e2; text-shadow: 0 1px 3px #10181c, 0 0 10px #10181c; white-space: nowrap; }
+.labels .yard { font-size: .9rem; color: #b7c2c4; }
+.labels .aim { padding: .3em .6em .25em; border-radius: 4px; background: var(--lamp); color: var(--ink); text-shadow: none; }
+.sorry { position: fixed; inset: 0; margin: auto; width: min(26rem, 88vw); height: fit-content; font-size: 1.2rem; }

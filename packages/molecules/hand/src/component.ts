@@ -1,31 +1,31 @@
-// import statements 
-// system 
-import { CustomElement, html, property } from "@papit/web-component";
+import { bind, CustomElement, html, property } from "@papit/web-component";
+import { targets, waitsFor, type Game, type Order } from "@ahoy/rules";
+import "@ahoy/order-card";
 
-// local 
 import sheet from "./style.css" with { type: "css" };
-import { ClickEvent } from "./types";
 
+/**
+ * The orders in your hand, the ones you can give now are bright.
+ * @element ahoy-hand
+ * @fires order - the order
+ */
 export class Hand extends CustomElement {
     static sheet = sheet;
 
-    // properties 
-    @property({ type: Boolean }) foo: boolean = false;
+    /** the one you're aiming */
+    @property({ type: String, attribute: false, rerender: true }) chosen: string = "";
+    private game: Game | null = null;
+    private me = -1;
 
-    // event handlers
-    private handleclick = () => {
-        this.dispatchEvent(new CustomEvent<ClickEvent>("main-click", { detail: { timestamp: performance.now() } }));
-    }
+    show(game: Game, me: number) { this.game = game; this.me = me; this.requestUpdate(); }
+
+    @bind private handlePick(event: CustomEvent<Order>) { event.stopPropagation(); this.dispatchEvent(new CustomEvent("order", { detail: event.detail })); }
 
     render() {
-        return html`
-            <p @click="${this.handleclick}">Llama Trauma Baby Mama</p>
-        `
+        const { game, me } = this, hand = game?.captains[me]?.hand ?? [], mine = !!game && waitsFor(game) === game.captains[me] && game.turn.captain === me;
+        const middle = (hand.length - 1) / 2;
+        return html`${hand.map((order, i) => html`<ahoy-order-card order="${order}" style="${`--lean:${((i - middle) * 2.5).toFixed(1)}deg;--drop:${(Math.abs(i - middle) ** 2 * 4).toFixed(0)}px`}" chosen="${String(this.chosen === order && hand.indexOf(order) === i)}" disabled="${String(!mine || !targets(game!, order))}" @pick="${this.handlePick}"></ahoy-order-card>`)}`;
     }
 }
 
-declare global {
-    interface HTMLElementTagNameMap {
-        "ahoy-hand": Hand;
-    }
-}
+declare global { interface HTMLElementTagNameMap { "ahoy-hand": Hand } }

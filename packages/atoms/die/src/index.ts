@@ -1,15 +1,5 @@
-import { Die } from './component.js';
+import { Die } from "./component";
 
-// export 
 export * from "./component";
-export * from "./types";
 
-// Register the element with the browser
-
-if (!window.customElements) {
-  throw new Error('Custom Elements not supported');
-}
-
-if (!window.customElements.get('ahoy-die')) {
-  window.customElements.define('ahoy-die', Die);
-}
+if (!customElements.get("ahoy-die")) customElements.define("ahoy-die", Die);

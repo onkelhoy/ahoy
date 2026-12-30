@@ -1,15 +1,6 @@
-import { Menu } from './component.js';
+import { Menu } from "./component";
 
-// export 
 export * from "./component";
-export * from "./types";
+export * from "./settings";
 
-// Register the element with the browser
-
-if (!window.customElements) {
-  throw new Error('Custom Elements not supported');
-}
-
-if (!window.customElements.get('ahoy-menu')) {
-  window.customElements.define('ahoy-menu', Menu);
-}
+if (!customElements.get("ahoy-menu")) customElements.define("ahoy-menu", Menu);

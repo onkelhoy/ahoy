@@ -31,6 +31,7 @@ export class BoardView implements CameraController {
 
     constructor(private readonly canvas: HTMLCanvasElement, private readonly events: ViewEvents = {}) { }
 
+    set cursor(value: string) { this.canvas.style.cursor = value; }
     /** What it looks at now, and from how far. */
     get focus() { return this.now; }
     get holding() { return this.fingers.size > 0; }

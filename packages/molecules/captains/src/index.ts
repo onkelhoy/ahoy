@@ -1,15 +1,5 @@
-import { Captains } from './component.js';
+import { Captains } from "./component";
 
-// export 
 export * from "./component";
-export * from "./types";
 
-// Register the element with the browser
-
-if (!window.customElements) {
-  throw new Error('Custom Elements not supported');
-}
-
-if (!window.customElements.get('ahoy-captains')) {
-  window.customElements.define('ahoy-captains', Captains);
-}
+if (!customElements.get("ahoy-captains")) customElements.define("ahoy-captains", Captains);

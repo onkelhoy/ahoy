@@ -1,15 +1,5 @@
-import { Compass } from './component.js';
+import { Compass } from "./component";
 
-// export 
 export * from "./component";
-export * from "./types";
 
-// Register the element with the browser
-
-if (!window.customElements) {
-  throw new Error('Custom Elements not supported');
-}
-
-if (!window.customElements.get('ahoy-compass')) {
-  window.customElements.define('ahoy-compass', Compass);
-}
+if (!customElements.get("ahoy-compass")) customElements.define("ahoy-compass", Compass);

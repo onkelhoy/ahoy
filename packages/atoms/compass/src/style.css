@@ -1,4 +1,9 @@
-:host {
-    color: var(--text);
-    background-color: var(--background, light-dark(oklch(96% 0 0), oklch(17% 0 0)));
-}
+:host { display: inline-flex; align-items: center; gap: .7rem; }
+.rose { position: relative; width: 3rem; height: 3rem; border-radius: 50%; border: 2px solid #a98d55; background: repeating-conic-gradient(#cfcfc466 0 2deg, transparent 2deg 30deg), radial-gradient(var(--deep) 62%, var(--ink)); box-sizing: border-box; }
+.rose::after { content: ""; position: absolute; inset: 14%; border-radius: 50%; background: var(--deep); }
+i { position: absolute; z-index: 1; inset: 10% 40%; rotate: var(--turn, 0rad); transition: rotate .3s ease-out; }
+i::before, i::after { content: ""; position: absolute; left: 0; right: 0; height: 50%; }
+i::before { top: 0; background: var(--signal); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+i::after { bottom: 0; background: var(--mist); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+p { margin: 0; line-height: 1.2; }
+strong { display: block; font: 400 1.15rem/1.15 var(--display); }

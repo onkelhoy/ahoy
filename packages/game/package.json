@@ -1,6 +1,6 @@
 {
   "name": "@ahoy/game",
-  "description": "Ahoy: the game itself, puts rules, stage, sound, net and pages together.",
+  "description": "The game: a table, a world that shows it, and the screens round it.",
   "keywords": [
     "papit",
     "game",
@@ -14,7 +14,8 @@
     "start": "npx @papit/server --info --live",
     "preversion": "papit-version",
     "postversion": "papit-version",
-    "component": "npm create @papit -- --component"
+    "component": "npm create @papit -- --component",
+    "pages": "npm run build && npx @papit/static -- --base /ahoy/ --output ../../docs --info"
   },
   "main": "./lib/bundle.js",
   "types": "./lib/bundle.d.ts",
@@ -57,7 +58,8 @@
     "@ahoy/stage": "*",
     "@papit/game-engine": "*",
     "@papit/game-mesh": "*",
-    "@papit/random": "*"
+    "@papit/random": "*",
+    "@ahoy/order-card": "*"
   },
   "devDependencies": {
     "typescript": "5.9.3",

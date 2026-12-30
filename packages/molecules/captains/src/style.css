@@ -1,4 +1,16 @@
-:host {
-    color: var(--text);
-    background-color: var(--background, light-dark(oklch(96% 0 0), oklch(17% 0 0)));
+:host { display: block; }
+ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+button { width: 100%; min-height: 44px; display: grid; grid-template-columns: auto 1fr; column-gap: .6rem; align-items: baseline; padding: .45rem .7rem; border: 0; border-left: 6px solid var(--c); border-radius: 4px; background: var(--panel); color: var(--foam); font: 500 .95rem/1.3 var(--body); text-align: left; cursor: pointer; }
+button:hover { background: var(--deep); }
+button:focus-visible { outline: 2px solid var(--lamp); }
+strong { font: 400 1.1rem/1.2 var(--display); }
+.way { color: var(--mist); justify-self: end; }
+.stats { grid-column: 1 / -1; display: none; justify-content: space-between; gap: .8rem; }
+.now button { background: var(--slate); }
+.now .stats { display: flex; }
+@media (max-width: 720px), (max-height: 560px) {
+    ol { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+    button { padding: .3rem .45rem; border-left-width: 4px; }
+    strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem; }
+    .way, .now .stats { display: none; }
 }

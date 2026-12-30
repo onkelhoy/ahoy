@@ -1,15 +1,5 @@
-import { Chart } from './component.js';
+import { Chart } from "./component";
 
-// export 
 export * from "./component";
-export * from "./types";
 
-// Register the element with the browser
-
-if (!window.customElements) {
-  throw new Error('Custom Elements not supported');
-}
-
-if (!window.customElements.get('ahoy-chart')) {
-  window.customElements.define('ahoy-chart', Chart);
-}
+if (!customElements.get("ahoy-chart")) customElements.define("ahoy-chart", Chart);

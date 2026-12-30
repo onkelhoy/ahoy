@@ -1,15 +1,5 @@
-import { Invite } from './component.js';
+import { Invite } from "./component";
 
-// export 
 export * from "./component";
-export * from "./types";
 
-// Register the element with the browser
-
-if (!window.customElements) {
-  throw new Error('Custom Elements not supported');
-}
-
-if (!window.customElements.get('ahoy-invite')) {
-  window.customElements.define('ahoy-invite', Invite);
-}
+if (!customElements.get("ahoy-invite")) customElements.define("ahoy-invite", Invite);

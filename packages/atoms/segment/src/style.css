@@ -1,4 +1,9 @@
-:host {
-    color: var(--text);
-    background-color: var(--background, light-dark(oklch(96% 0 0), oklch(17% 0 0)));
-}
+:host { display: block; }
+div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 8px; background: #0b1114b3; }
+button { min-height: 44px; padding: 0 .6rem; border: 0; border-radius: 5px; background: none; color: inherit; font: 500 1rem var(--body); cursor: pointer; }
+button:hover { background: #9fadb126; }
+button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 1px; }
+.swatch, .swatch:hover { background: var(--c); opacity: .75; }
+.swatch[aria-pressed="true"] { background: var(--c); opacity: 1; box-shadow: inset 0 0 0 3px var(--ink), 0 0 0 2px var(--foam); }
+.swatch[aria-disabled="true"] { opacity: .15; cursor: default; }

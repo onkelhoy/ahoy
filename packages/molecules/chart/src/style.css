@@ -1,4 +1,2 @@
-:host {
-    color: var(--text);
-    background-color: var(--background, light-dark(oklch(96% 0 0), oklch(17% 0 0)));
-}
+:host { display: block; }
+canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 4px; background: #d6d1bd; cursor: pointer; }

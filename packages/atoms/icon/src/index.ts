@@ -1,15 +1,5 @@
-import { Icon } from './component.js';
+import { Icon } from "./component";
 
-// export 
 export * from "./component";
-export * from "./types";
 
-// Register the element with the browser
-
-if (!window.customElements) {
-  throw new Error('Custom Elements not supported');
-}
-
-if (!window.customElements.get('ahoy-icon')) {
-  window.customElements.define('ahoy-icon', Icon);
-}
+if (!customElements.get("ahoy-icon")) customElements.define("ahoy-icon", Icon);

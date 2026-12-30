@@ -1,4 +1,12 @@
-:host {
-    color: var(--text);
-    background-color: var(--background, light-dark(oklch(96% 0 0), oklch(17% 0 0)));
-}
+:host { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; overflow-y: auto; padding: 16px; box-sizing: border-box; background: radial-gradient(#10181cd9, #10181c80); color: var(--foam); font: 500 1.0625rem/1.4 var(--body); }
+:host([hidden]) { display: none; }
+main { box-sizing: border-box; width: min(34rem, 100%); display: grid; gap: 14px; }
+h1, p, ol { margin: 0; padding: 0; }
+h1 { font: 400 clamp(2.4rem, 7vw, 3.6rem)/1 var(--display); }
+ol { list-style: none; display: grid; gap: 4px; margin: 6px 0; }
+li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 1rem; align-items: center; padding: .6rem .9rem; border-radius: 5px; background: var(--panel); }
+li:first-child { background: var(--lamp); color: var(--ink); }
+li span { opacity: .85; }
+strong { font: 400 1.25rem/1.2 var(--display); }
+pap-confetti { position: fixed; inset: 0; pointer-events: none; }
+@media (max-width: 480px) { li { grid-template-columns: 1fr auto auto; } li span { grid-column: 1 / -1; grid-row: 2; } }

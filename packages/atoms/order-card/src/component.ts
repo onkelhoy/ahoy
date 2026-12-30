@@ -1,31 +1,40 @@
-// import statements 
-// system 
 import { CustomElement, html, property } from "@papit/web-component";
+import "@ahoy/icon";
+import type { IconName } from "@ahoy/icon";
 
-// local 
 import sheet from "./style.css" with { type: "css" };
-import { ClickEvent } from "./types";
 
+/** What every order is called and does. */
+export const ORDERS: Record<string, { icon: IconName; name: string; what: string }> = {
+    steam: { icon: "steam", name: "Full steam", what: "One more step this turn." },
+    lantern: { icon: "lantern", name: "Lantern", what: "Fog can't hold you this turn." },
+    sounding: { icon: "sounding", name: "Sounding line", what: "Turn up a tile beside you." },
+    patch: { icon: "patch", name: "Patch", what: "Mend one hole, right here." },
+    kraken: { icon: "kraken", name: "Wake the kraken", what: "It surfaces where you say." },
+    chum: { icon: "chum", name: "Chum", what: "Lure the megalodon somewhere." },
+    wheel: { icon: "wheel", name: "Shift", what: "Move a wind or a fog." },
+    reroll: { icon: "reroll", name: "Second throw", what: "Roll a die again, aground too." },
+    flag: { icon: "flag", name: "White flag", what: "Pirates let you go, for free." },
+};
+
+/**
+ * One Captain's Order.
+ * @element ahoy-order-card
+ * @fires pick - the order's id
+ */
 export class OrderCard extends CustomElement {
     static sheet = sheet;
 
-    // properties 
-    @property({ type: Boolean }) foo: boolean = false;
+    @property({ type: String, rerender: true }) order: string = "steam";
+    @property({ type: Boolean, rerender: true, reflect: true }) disabled: boolean = false;
+    @property({ type: Boolean, rerender: true, reflect: true }) chosen: boolean = false;
 
-    // event handlers
-    private handleclick = () => {
-        this.dispatchEvent(new CustomEvent<ClickEvent>("main-click", { detail: { timestamp: performance.now() } }));
-    }
+    private pick = () => { if (!this.disabled) this.dispatchEvent(new CustomEvent("pick", { detail: this.order, bubbles: true, composed: true })); };
 
     render() {
-        return html`
-            <p @click="${this.handleclick}">Llama Trauma Baby Mama</p>
-        `
+        const { icon, name, what } = ORDERS[this.order] ?? ORDERS.steam;
+        return html`<button type="button" aria-disabled="${String(this.disabled)}" aria-pressed="${String(this.chosen)}" @click="${this.pick}"><ahoy-icon name="${icon}"></ahoy-icon><strong>${name}</strong><span>${what}</span></button>`;
     }
 }
 
-declare global {
-    interface HTMLElementTagNameMap {
-        "ahoy-order-card": OrderCard;
-    }
-}
+declare global { interface HTMLElementTagNameMap { "ahoy-order-card": OrderCard } }

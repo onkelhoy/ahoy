@@ -1,15 +1,5 @@
-import { Encounter } from './component.js';
+import { Encounter } from "./component";
 
-// export 
 export * from "./component";
-export * from "./types";
 
-// Register the element with the browser
-
-if (!window.customElements) {
-  throw new Error('Custom Elements not supported');
-}
-
-if (!window.customElements.get('ahoy-encounter')) {
-  window.customElements.define('ahoy-encounter', Encounter);
-}
+if (!customElements.get("ahoy-encounter")) customElements.define("ahoy-encounter", Encounter);

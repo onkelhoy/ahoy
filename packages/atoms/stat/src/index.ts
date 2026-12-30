@@ -1,15 +1,5 @@
-import { Stat } from './component.js';
+import { Stat } from "./component";
 
-// export 
 export * from "./component";
-export * from "./types";
 
-// Register the element with the browser
-
-if (!window.customElements) {
-  throw new Error('Custom Elements not supported');
-}
-
-if (!window.customElements.get('ahoy-stat')) {
-  window.customElements.define('ahoy-stat', Stat);
-}
+if (!customElements.get("ahoy-stat")) customElements.define("ahoy-stat", Stat);
