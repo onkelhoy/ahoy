@@ -15,7 +15,7 @@
     "preversion": "papit-version",
     "postversion": "papit-version",
     "component": "npm create @papit -- --component",
-    "pages": "npm run build && npx @papit/static -- --base /ahoy/ --output ../../docs --info && node ../../bin/pages-css.mjs /ahoy/"
+    "pages": "npm run build && npx @papit/static -- --base /ahoy/ --output ../../docs --info && node ../../bin/pages-finish.mjs /ahoy/"
   },
   "main": "./lib/bundle.js",
   "types": "./lib/bundle.d.ts",

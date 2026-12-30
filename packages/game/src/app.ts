@@ -63,6 +63,7 @@ export class App {
         layer.camera = new Camera({ fov: .52, near: .5, far: 260, controllers: [this.view] });
         this.stage = new Stage(layer, this.view);
         this.labels = new Labels(this.view);
+        this.menu.version = document.querySelector<HTMLMetaElement>('meta[name="version"]')?.content ?? "";
         this.hud.hidden = this.results.hidden = true;
         document.body.append(this.labels.element, this.hud, this.results, this.menu);
         this.wire();

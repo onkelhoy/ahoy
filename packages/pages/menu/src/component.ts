@@ -44,6 +44,8 @@ export class Menu extends CustomElement {
     @property({ type: String, rerender: true, reflect: true }) screen: Screen = "title";
     @property({ type: String, attribute: false, rerender: true }) status: string = "";
     @property({ type: String, attribute: false, rerender: true }) error: string = "";
+    /** which one this is, on the front page */
+    @property({ type: String, attribute: false, rerender: true }) version: string = "";
     /** there's a game going on behind it */
     @property({ type: Boolean, attribute: false, rerender: true }) sailing: boolean = false;
 
@@ -125,7 +127,8 @@ export class Menu extends CustomElement {
                 <pap-button variant="outline" @click="${this.handleJoin}">Join</pap-button>
             </form>
             <label class="field">Your name <pap-input aria-label="Your name" maxlength="16" autocomplete="nickname" value="${this.settings.name}" @input="${this.handleName}" @change="${this.handleNamed}"></pap-input></label>
-            <div class="row"><pap-button variant="clear" @click="${this.handleHow}">How to play</pap-button><pap-button variant="clear" @click="${this.handleSettings}">Settings</pap-button></div>`;
+            <div class="row"><pap-button variant="clear" @click="${this.handleHow}">How to play</pap-button><pap-button variant="clear" @click="${this.handleSettings}">Settings</pap-button></div>
+            ${this.version ? html`<p class="version">${`Version ${this.version}`}</p>` : ""}`;
     }
 
     private get solo() {
